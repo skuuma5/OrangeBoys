@@ -19,7 +19,7 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
   if (isYouTubeShorts) {
     return (
       <>
-        <div className="hidden md:block"><Navbar minimal /></div>
+        <div className="hidden md:block"><Navbar /></div>
         <main className="min-h-screen">{children}</main>
       </>
     )
@@ -28,7 +28,7 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
   if (isAuth) {
     return (
       <>
-        <Navbar minimal />
+        <Navbar />
         <main className="min-h-screen">{children}</main>
         <AuthFooter />
       </>
