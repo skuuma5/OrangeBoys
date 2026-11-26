@@ -59,17 +59,17 @@ export function CatalogFilters({ mediaType }: CatalogFiltersProps) {
         <select
           value={selectedGenre}
           onChange={(event) => updateParam("genre", event.target.value)}
-          className="h-[38px] appearance-none rounded-full border border-white/10 bg-white/5 pl-10 pr-9 text-sm font-bold text-white outline-none transition-colors hover:border-primary/50 focus:border-primary"
+          className="h-[38px] appearance-none rounded-full border border-white/20 bg-black/50 pl-10 pr-9 text-sm font-medium text-white outline-none transition-all duration-300 ease-in-out hover:border-primary/60 focus:border-primary focus:ring-1 focus:ring-primary/20 focus:bg-black/60"
           aria-label="Filter by genre"
         >
-          <option value="" className="bg-zinc-950">Genres</option>
+          <option value="" className="bg-black/60 text-white/70">Genres</option>
           {(mediaType === "anime"
             ? [["16", "Animation"], ...tvGenres.filter(([id]) => id !== "16")]
             : genreOptions).map(([id, name]) => (
-            <option key={id} value={id} className="bg-zinc-950">{name}</option>
+            <option key={id} value={id} className="bg-black/70 text-white/80 hover:bg-primary/20">{name}</option>
           ))}
         </select>
-        <ChevronDown className="pointer-events-none absolute right-3 h-3.5 w-3.5 text-white/60" />
+        <ChevronDown className="pointer-events-none absolute right-3 h-3.5 w-3.5 text-white/80 transition-colors duration-300" />
       </label>
 
       <label className="relative flex items-center">
@@ -78,14 +78,14 @@ export function CatalogFilters({ mediaType }: CatalogFiltersProps) {
         <select
           value={selectedSort}
           onChange={(event) => updateParam("sort", event.target.value)}
-          className="h-[38px] appearance-none rounded-full border border-white/10 bg-white/5 pl-10 pr-9 text-sm font-bold text-white outline-none transition-colors hover:border-primary/50 focus:border-primary"
+          className="h-[38px] appearance-none rounded-full border border-white/20 bg-black/50 pl-10 pr-9 text-sm font-medium text-white outline-none transition-all duration-300 ease-in-out hover:border-primary/60 focus:border-primary focus:ring-1 focus:ring-primary/20 focus:bg-black/60"
           aria-label="Sort content"
         >
-          <option value="popular" className="bg-zinc-950">Popular</option>
-          <option value="rating" className="bg-zinc-950">Top Rated</option>
-          <option value="newest" className="bg-zinc-950">Newest</option>
+          <option value="popular" className="bg-black/70 text-white/80 hover:bg-primary/20">Popular</option>
+          <option value="rating" className="bg-black/70 text-white/80 hover:bg-primary/20">Top Rated</option>
+          <option value="newest" className="bg-black/70 text-white/80 hover:bg-primary/20">Newest</option>
         </select>
-        <ChevronDown className="pointer-events-none absolute right-3 h-3.5 w-3.5 text-white/60" />
+        <ChevronDown className="pointer-events-none absolute right-3 h-3.5 w-3.5 text-white/80 transition-colors duration-300" />
       </label>
     </div>
   )

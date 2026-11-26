@@ -1,0 +1,31 @@
+warning: in the working copy of 'app/anime/[id]/page.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/category/[type]/[category]/page.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/page.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'components/content-grid.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'components/mobile-menu.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'lib/player-sources.ts', LF will be replaced by CRLF the next time Git touches it
+app/anime/[id]/page.tsx
+app/anime/page.tsx
+app/api/movies/search/route.ts
+app/category/[type]/[category]/page.tsx
+app/login/page.tsx
+app/movie/[id]/page.tsx
+app/movies/page.tsx
+app/page.tsx
+app/provider/[id]/page.tsx
+app/search/page.tsx
+app/series/[id]/page.tsx
+app/series/page.tsx
+app/signup/page.tsx
+components/catalog-filters.tsx
+components/content-grid.tsx
+components/content-section.tsx
+components/hero.tsx
+components/mobile-menu.tsx
+components/navbar.tsx
+components/site-chrome.tsx
+lib/player-sources.ts
+lib/tmdb.ts
+package-lock.json
+package.json
+types/index.ts

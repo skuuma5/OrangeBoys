@@ -49,8 +49,8 @@ export function Hero({ content, items = [content] }: HeroProps) {
       {/* Content Info */}
       <div className="relative z-10 mx-auto flex h-full w-full flex-col justify-end px-5 pb-20 pt-24 sm:px-8 md:px-12 md:pb-24 lg:px-16">
         <div className="max-w-xl space-y-4 md:max-w-2xl md:space-y-5">
-          <h1 className="max-w-3xl text-4xl font-black leading-[0.95] tracking-tight text-white sm:text-5xl md:text-6xl lg:text-7xl">
-            {activeContent.title}
+          <h1 className="flex min-h-12 max-w-3xl items-center text-4xl font-black leading-[0.95] tracking-tight text-white sm:min-h-14 sm:text-5xl md:min-h-16 md:text-6xl lg:min-h-20 lg:text-7xl">
+            {activeContent.titleLogo ? <img src={activeContent.titleLogo} alt={activeContent.title} className="max-h-20 max-w-full object-contain object-left" /> : activeContent.title}
           </h1>
 
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-white/90 md:text-base">

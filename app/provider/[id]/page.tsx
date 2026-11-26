@@ -1,9 +1,16 @@
 import { getProviderContent } from "@/lib/tmdb"
 import { ContentGrid } from "@/components/content-grid"
 import { ContentSection } from "@/components/content-section"
+import { YouTubeShorts } from "@/components/youtube-shorts"
+import { getYouTubeTrailerFeed } from "@/lib/tmdb"
 
 export default async function ProviderPage({ params, searchParams }: { params: { id: string }; searchParams?: { name?: string } }) {
   const providerName = searchParams?.name || "Provider"
+  if (params.id === "192") {
+    const trailers = await getYouTubeTrailerFeed()
+    return <YouTubeShorts trailers={trailers as YouTubeTrailer[]} />
+  }
+
   const [movies, series] = await Promise.all([
     getProviderContent(params.id, "movie"),
     getProviderContent(params.id, "tv"),
@@ -30,4 +37,17 @@ export default async function ProviderPage({ params, searchParams }: { params: {
       </div>
     </div>
   )
+}
+
+type YouTubeTrailer = {
+  id: string
+  title: string
+  description: string
+  type: "movie" | "series"
+  releaseDate: string
+  rating: number
+  backdropUrl: string
+  posterUrl: string
+  videoKey: string
+  videoName: string
 }

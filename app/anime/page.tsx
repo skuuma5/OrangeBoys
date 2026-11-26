@@ -32,7 +32,12 @@ export default async function AnimePage({ searchParams }: { searchParams: { genr
             <CatalogFilters mediaType="anime" />
           </div>
         </div>
-        <ContentGrid items={anime} />
+        <ContentGrid
+          items={anime}
+          mediaType="anime"
+          genre={searchParams.genre}
+          sort={searchParams.sort}
+        />
       </div>
     </div>
   )

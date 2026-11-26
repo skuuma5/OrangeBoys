@@ -5,6 +5,7 @@ import { Github } from "lucide-react"
 import { motion } from "framer-motion"
 import { signIn } from "next-auth/react"
 import { FormEvent, useState } from "react"
+import LiquidEther from "@/components/LiquidEther"
 
 export default function LoginPage() {
   const [email, setEmail] = useState("")
@@ -24,6 +25,7 @@ export default function LoginPage() {
     })
 
     setLoading(false)
+
     if (result?.error) {
       setError("Invalid email or password")
     } else {
@@ -33,14 +35,40 @@ export default function LoginPage() {
 
   return (
     <div className="relative min-h-screen w-full flex items-center justify-center overflow-hidden bg-black">
-      {/* Abstract Background Decoration */}
-      <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-primary/20 rounded-full blur-[120px]" />
-      <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-primary/10 rounded-full blur-[120px]" />
 
+      {/* LiquidEther Background */}
+      <div className="fixed inset-0 z-0 pointer-events-auto">
+        <LiquidEther
+          colors={["#dc7d31", "#f97316", "#ff8700"]}
+          mouseForce={20}
+          cursorSize={100}
+          persistence={0.75}
+          autoDemo
+          autoSpeed={0.5}
+          autoIntensity={2.2}
+          intensity={1}
+          viscosity={0}
+          resolution={0.3}
+          clickBurst
+          bounceEdges={false}
+          intro
+          lightMode={false}
+          backgroundColor="transparent"
+          style={{
+            width: "100%",
+            height: "100%",
+          }}
+        />
+      </div>
+
+      {/* Dark overlay for readability */}
+      <div className="fixed inset-0 z-[1] bg-black/25 pointer-events-none" />
+
+      {/* Login Content */}
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="relative z-10 w-full max-w-md px-6"
+        className="relative z-10 w-full max-w-md px-6 py-10"
       >
         <div className="flex flex-col items-center mb-8">
           <Link href="/" aria-label="OrangeBoys home" className="mb-6 flex items-center">
@@ -50,14 +78,25 @@ export default function LoginPage() {
               className="h-14 w-14 object-contain"
             />
           </Link>
-          <h2 className="text-2xl font-bold text-white">Welcome Back</h2>
-          <p className="text-gray-400 mt-2">Sign in to continue your cinematic journey</p>
+
+          <h2 className="text-2xl font-bold text-white">
+            Welcome Back
+          </h2>
+
+          <p className="text-gray-400 mt-2 text-center">
+            Sign in to continue your cinematic journey
+          </p>
         </div>
 
         <div className="glassmorphism p-8 rounded-3xl space-y-6">
+
           <form className="space-y-4" onSubmit={handleSubmit}>
+
             <div className="space-y-2">
-              <label className="text-sm font-medium text-gray-300 ml-1">Email Address</label>
+              <label className="text-sm font-medium text-gray-300 ml-1">
+                Email Address
+              </label>
+
               <input
                 type="email"
                 value={email}
@@ -67,11 +106,21 @@ export default function LoginPage() {
                 className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white outline-none focus:border-primary/50 transition-all"
               />
             </div>
+
             <div className="space-y-2">
               <div className="flex justify-between items-center ml-1">
-                <label className="text-sm font-medium text-gray-300">Password</label>
-                <Link href="/forgot-password" className="text-xs text-primary hover:underline">Forgot password?</Link>
+                <label className="text-sm font-medium text-gray-300">
+                  Password
+                </label>
+
+                <Link
+                  href="/forgot-password"
+                  className="text-xs text-primary hover:underline"
+                >
+                  Forgot password?
+                </Link>
               </div>
+
               <input
                 type="password"
                 value={password}
@@ -81,8 +130,17 @@ export default function LoginPage() {
                 className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white outline-none focus:border-primary/50 transition-all"
               />
             </div>
-            {error && <p className="rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-400">{error}</p>}
-            <button disabled={loading} className="w-full bg-primary text-white py-3 rounded-xl font-bold hover:bg-primary/90 transition-all orange-glow mt-2 disabled:cursor-not-allowed disabled:opacity-60">
+
+            {error && (
+              <p className="rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-400">
+                {error}
+              </p>
+            )}
+
+            <button
+              disabled={loading}
+              className="w-full bg-primary text-white py-3 rounded-xl font-bold hover:bg-primary/90 transition-all orange-glow mt-2 disabled:cursor-not-allowed disabled:opacity-60"
+            >
               {loading ? "Signing in…" : "Sign In"}
             </button>
           </form>
@@ -91,8 +149,11 @@ export default function LoginPage() {
             <div className="absolute inset-0 flex items-center">
               <span className="w-full border-t border-white/10"></span>
             </div>
+
             <div className="relative flex justify-center text-xs uppercase">
-              <span className="bg-black/50 px-2 text-gray-500 backdrop-blur-sm">Or continue with</span>
+              <span className="bg-black/50 px-2 text-gray-500 backdrop-blur-sm">
+                Or continue with
+              </span>
             </div>
           </div>
 
@@ -105,6 +166,7 @@ export default function LoginPage() {
               <Github className="h-5 w-5" />
               <span className="text-sm font-medium">GitHub</span>
             </button>
+
             <button
               type="button"
               onClick={() => signIn("google", { callbackUrl: "/profile" })}
@@ -116,6 +178,7 @@ export default function LoginPage() {
                 <path fill="#FBBC05" d="M6.56 14.12A6 6 0 0 1 6.25 12c0-.74.13-1.46.31-2.12V7.36H3.32A10 10 0 0 0 2 12c0 1.62.39 3.16 1.32 4.64l3.24-2.52z" />
                 <path fill="#EA4335" d="M12 5.87c1.43 0 2.71.49 3.72 1.46l2.79-2.79A9.61 9.61 0 0 0 12 2a10 10 0 0 0-8.68 5.36l3.24 2.52C7.33 7.58 9.47 5.87 12 5.87z" />
               </svg>
+
               <span className="text-sm font-medium">Google</span>
             </button>
           </div>
@@ -123,7 +186,12 @@ export default function LoginPage() {
 
         <p className="text-center mt-8 text-sm text-gray-400">
           Don&apos;t have an account?{" "}
-          <Link href="/signup" className="text-primary font-bold hover:underline">Sign up for free</Link>
+          <Link
+            href="/signup"
+            className="text-primary font-bold hover:underline"
+          >
+            Sign up for free
+          </Link>
         </p>
       </motion.div>
     </div>

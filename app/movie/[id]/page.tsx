@@ -1,4 +1,4 @@
-import { getMovieDetails, mapTMDBContent } from "@/lib/tmdb"
+import { getMovieDetails, getTMDBLogoUrl, mapTMDBContent } from "@/lib/tmdb"
 import { VideoPlayer } from "@/components/video-player"
 import { ContentSection } from "@/components/content-section"
 import { Play, Share2, Star, Calendar, Clock, Globe, ArrowLeft, Eye, VolumeX } from "lucide-react"
@@ -6,10 +6,12 @@ import { MyListButton } from "@/components/my-list-button"
 import { ShareButton } from "@/components/share-button"
 import Link from "next/link"
 import { getMoviePlayerSources } from "@/lib/player-sources"
+import { EpisodeCarousel } from "@/components/episode-carousel"
 
 export default async function MovieDetailsPage({ params }: { params: { id: string } }) {
   const data = await getMovieDetails(params.id)
   const movie = mapTMDBContent(data, "movie")
+  const titleLogo = getTMDBLogoUrl(data.images)
   const similarMovies = (data.similar?.results || []).slice(0, 12).map((item: any) => mapTMDBContent(item, "movie"))
   const cast = (data.credits?.cast || []).slice(0, 10)
   const videos = (data.videos?.results || []).filter((video: any) => video.site === "YouTube" && ["Trailer", "Teaser"].includes(video.type)).slice(0, 6)
@@ -37,8 +39,8 @@ export default async function MovieDetailsPage({ params }: { params: { id: strin
                 {movie.releaseDate && <><span className="text-gray-500">•</span><span className="text-gray-300">{movie.releaseDate}</span></>}
               </div>
 
-              <h1 className="max-w-3xl text-4xl font-black leading-[0.95] tracking-tight sm:text-5xl md:text-7xl">
-                {movie.title}
+              <h1 className="flex min-h-16 max-w-3xl items-center text-4xl font-black leading-[0.95] tracking-tight sm:min-h-20 sm:text-5xl md:min-h-24 md:text-7xl">
+                {titleLogo ? <img src={titleLogo} alt={movie.title} className="max-h-24 max-w-full object-contain object-left" /> : movie.title}
               </h1>
 
               <div className="flex flex-wrap items-center gap-3 text-sm font-semibold text-gray-200">
@@ -81,7 +83,7 @@ export default async function MovieDetailsPage({ params }: { params: { id: strin
         {cast.length > 0 && (
           <section className="py-10">
             <h2 className="mb-6 text-2xl font-bold">Cast</h2>
-            <div className="hide-scrollbar flex gap-7 overflow-x-auto pb-4">
+            <EpisodeCarousel>
               {cast.map((person: any) => (
                 <div key={person.id} className="w-[112px] shrink-0 text-center sm:w-[128px]">
                   <div className="mx-auto h-[112px] w-[112px] overflow-hidden rounded-full bg-zinc-900 sm:h-[128px] sm:w-[128px]">
@@ -95,14 +97,14 @@ export default async function MovieDetailsPage({ params }: { params: { id: strin
                   <p className="mt-1 truncate text-xs text-gray-500">{person.character}</p>
                 </div>
               ))}
-            </div>
+            </EpisodeCarousel>
           </section>
         )}
 
         {videos.length > 0 && (
           <section className="py-4">
             <h2 className="mb-6 text-2xl font-bold">Trailers</h2>
-            <div className="hide-scrollbar flex gap-4 overflow-x-auto pb-6">
+            <EpisodeCarousel>
               {videos.map((video: any) => (
                 <a key={video.id} href={`https://www.youtube.com/watch?v=${video.key}`} target="_blank" rel="noreferrer" className="group relative aspect-video w-[280px] shrink-0 overflow-hidden rounded-xl bg-zinc-900 sm:w-[330px]">
                   <img src={`https://img.youtube.com/vi/${video.key}/hqdefault.jpg`} alt={video.name} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
@@ -114,7 +116,7 @@ export default async function MovieDetailsPage({ params }: { params: { id: strin
                   </div>
                 </a>
               ))}
-            </div>
+            </EpisodeCarousel>
           </section>
         )}
 

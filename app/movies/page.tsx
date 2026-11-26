@@ -32,7 +32,12 @@ export default async function MoviesPage({ searchParams }: { searchParams: { gen
             <CatalogFilters mediaType="movie" />
           </div>
         </div>
-        <ContentGrid items={movies} />
+        <ContentGrid
+          items={movies}
+          mediaType="movie"
+          genre={searchParams.genre}
+          sort={searchParams.sort}
+        />
       </div>
     </div>
   )

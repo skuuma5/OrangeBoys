@@ -5,6 +5,7 @@ import { Github, Mail, User, Lock, Check } from "lucide-react"
 import { motion } from "framer-motion"
 import { signIn } from "next-auth/react"
 import { FormEvent, useState } from "react"
+import LiquidEther from "@/components/LiquidEther"
 
 export default function SignupPage() {
   const [name, setName] = useState("")
@@ -41,9 +42,30 @@ export default function SignupPage() {
 
   return (
     <div className="relative min-h-screen w-full flex items-center justify-center overflow-hidden bg-black py-12">
-      {/* Abstract Background Decoration */}
-      <div className="absolute top-[-10%] right-[-10%] w-[40%] h-[40%] bg-primary/20 rounded-full blur-[120px]" />
-      <div className="absolute bottom-[-10%] left-[-10%] w-[40%] h-[40%] bg-primary/10 rounded-full blur-[120px]" />
+      {/* LiquidEther Background */}
+      <div className="fixed inset-0 z-0 pointer-events-auto">
+        <LiquidEther
+          colors={["#dc7d31", "#f97316", "#ff8700"]}
+          mouseForce={20}
+          cursorSize={100}
+          persistence={0.75}
+          autoDemo
+          autoSpeed={0.5}
+          autoIntensity={2.2}
+          intensity={1}
+          viscosity={0}
+          resolution={0.3}
+          clickBurst
+          bounceEdges={false}
+          intro
+          lightMode={false}
+          backgroundColor="transparent"
+          style={{
+            width: "100%",
+            height: "100%",
+          }}
+        />
+      </div>
 
       <motion.div
         initial={{ opacity: 0, y: 20 }}

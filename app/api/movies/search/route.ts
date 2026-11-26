@@ -6,8 +6,8 @@ export async function GET(request: Request) {
   const query = (searchParams.get("q") || "").trim()
   if (!query) {
     try {
-      const [movies, shows] = await Promise.all([getTrendingMovies(), getTrendingTV()])
-      return NextResponse.json([...movies.slice(0, 12), ...shows.slice(0, 12)])
+      const movies = await getTrendingMovies()
+      return NextResponse.json(movies.slice(0, 10))
     } catch {
       return NextResponse.json([])
     }

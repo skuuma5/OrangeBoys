@@ -1,26 +1,36 @@
-import { getTVDetails, getTVSeason, mapTMDBContent } from "@/lib/tmdb"
+import { getTVDetails, getTVSeason, getTMDBLogoUrl, mapTMDBContent } from "@/lib/tmdb"
 import { VideoPlayer } from "@/components/video-player"
 import { ContentSection } from "@/components/content-section"
-import { Play, Share2, Star, Calendar, Tv, ChevronDown, ArrowLeft, VolumeX, Grid2X2 } from "lucide-react"
+import { Play, Share2, Star, Tv, ArrowLeft, VolumeX, Calendar } from "lucide-react"
 import { MyListButton } from "@/components/my-list-button"
 import { ShareButton } from "@/components/share-button"
 import Link from "next/link"
 import { cn } from "@/lib/utils"
 import { getTVPlayerSources } from "@/lib/player-sources"
+import { EpisodeCarousel } from "@/components/episode-carousel"
+import { SeasonPicker } from "@/components/season-picker"
+import { EpisodeSortLink } from "@/components/episode-sort-link"
+import { EpisodeRatingsDialog } from "@/components/episode-ratings-dialog"
 
 export default async function SeriesDetailsPage({
   params,
   searchParams,
 }: {
   params: { id: string }
-  searchParams?: { season?: string; episode?: string }
+  searchParams?: { season?: string; episode?: string; sort?: string }
 }) {
   const data = await getTVDetails(params.id)
   const series = mapTMDBContent(data, "series")
+  const titleLogo = getTMDBLogoUrl(data.images)
   const seasons = (data.seasons || []).filter((season: any) => season.season_number > 0)
   const activeSeason = Math.max(1, Number(searchParams?.season) || 1)
   const seasonData = await getTVSeason(params.id, activeSeason)
-  const episodes = seasonData.episodes || []
+  const sortMode = searchParams?.sort === "newest" ? "newest" : "oldest"
+  const episodes = [...(seasonData.episodes || [])].sort((a: any, b: any) => {
+    const direction = sortMode === "newest" ? -1 : 1
+    if (a.air_date && b.air_date && a.air_date !== b.air_date) return a.air_date.localeCompare(b.air_date) * direction
+    return (Number(a.episode_number || 0) - Number(b.episode_number || 0)) * direction
+  })
   const activeEpisode = Math.max(1, Number(searchParams?.episode) || 1)
   const cast = (data.credits?.cast || []).slice(0, 10)
   const similarSeries = (data.similar?.results || []).slice(0, 12).map((item: any) => mapTMDBContent(item, "series"))
@@ -43,7 +53,9 @@ export default async function SeriesDetailsPage({
           <div className="grid items-end gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
             <div className="space-y-5">
               {series.genres[0] && <p className="font-medium text-gray-200">{series.genres[0]}</p>}
-              <h1 className="max-w-3xl text-4xl font-black leading-[0.95] tracking-tight sm:text-5xl md:text-7xl">{series.title}</h1>
+              <h1 className="flex min-h-16 max-w-3xl items-center text-4xl font-black leading-[0.95] tracking-tight sm:min-h-20 sm:text-5xl md:min-h-24 md:text-7xl">
+                {titleLogo ? <img src={titleLogo} alt={series.title} className="max-h-24 max-w-full object-contain object-left" /> : series.title}
+              </h1>
               <div className="flex flex-wrap items-center gap-3 text-sm font-semibold text-gray-200">
                 <span>{data.first_air_date?.slice(0, 4)}{data.last_air_date && data.first_air_date?.slice(0,4) !== data.last_air_date.slice(0,4) ? `-${data.last_air_date.slice(0,4)}` : ""}</span>
                 <span className="text-gray-500">•</span><span className="rounded border border-white/30 px-2 py-0.5 text-xs">TV-MA</span>
@@ -80,27 +92,22 @@ export default async function SeriesDetailsPage({
           <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
             <h2 className="text-2xl font-bold">Episodes</h2>
             <div className="flex flex-wrap items-center gap-2">
-              <button className="flex items-center gap-2 rounded-lg bg-white/5 px-3 py-2 text-sm text-gray-300"><Star className="h-4 w-4" /> Ratings</button>
-              <button className="flex items-center gap-2 rounded-lg bg-white/5 px-3 py-2 text-sm text-gray-300"><Calendar className="h-4 w-4" /> Oldest</button>
-              <button className="flex items-center gap-2 rounded-lg bg-white/5 px-3 py-2 text-sm text-gray-300"><Grid2X2 className="h-4 w-4" /> Season</button>
-              <form method="get" className="flex items-center gap-2">
-                <input type="hidden" name="episode" value="1" />
-                <div className="relative">
-                  <select
-                    name="season"
-                    defaultValue={activeSeason}
-                    className="appearance-none rounded-lg border border-white/10 bg-zinc-900 px-4 py-2 pr-9 text-sm font-bold text-white outline-none"
-                  >
-                    {seasons.map((season: any) => <option key={season.id} value={season.season_number}>Season {season.season_number}</option>)}
-                  </select>
-                  <ChevronDown className="pointer-events-none absolute right-3 top-2.5 h-4 w-4 text-gray-400" />
-                </div>
-                <button type="submit" className="rounded-lg bg-primary px-3 py-2 text-sm font-bold text-white">Open</button>
-              </form>
+              <EpisodeRatingsDialog seriesId={params.id} seriesTitle={series.title} />
+              <EpisodeSortLink
+                seriesId={params.id}
+                season={activeSeason}
+                episode={sortMode === "oldest"
+                  ? Math.max(1, ...episodes.map((episode: any) => Number(episode.episode_number) || 1))
+                  : 1}
+                sort={sortMode === "oldest" ? "newest" : "oldest"}
+              >
+                <Calendar className="h-4 w-4" /><span className="hidden sm:inline">{sortMode === "oldest" ? "Newest" : "Oldest"}</span>
+              </EpisodeSortLink>
+              <SeasonPicker seriesId={params.id} activeSeason={activeSeason} seasons={seasons} />
             </div>
           </div>
 
-          <div className="hide-scrollbar flex gap-4 overflow-x-auto pb-5">
+          <EpisodeCarousel>
             {episodes.map((episode: any) => (
               <a key={episode.id} href={`?season=${activeSeason}&episode=${episode.episode_number}#player`} className="group w-[260px] shrink-0 sm:w-[310px]">
                 <div className={`relative aspect-video overflow-hidden rounded-xl bg-zinc-900 border transition ${activeEpisode === episode.episode_number ? "border-primary" : "border-transparent group-hover:border-white/30"}`}>
@@ -114,13 +121,13 @@ export default async function SeriesDetailsPage({
                 <p className="mt-1 line-clamp-2 text-xs leading-5 text-gray-500">{episode.overview || "Episode details are unavailable."}</p>
               </a>
             ))}
-          </div>
+          </EpisodeCarousel>
         </section>
 
         {cast.length > 0 && (
           <section className="py-6">
             <h2 className="mb-6 text-2xl font-bold">Cast</h2>
-            <div className="hide-scrollbar flex gap-7 overflow-x-auto pb-4">
+            <EpisodeCarousel>
               {cast.map((person: any) => (
                 <div key={person.id} className="w-[112px] shrink-0 text-center sm:w-[128px]">
                   <div className="mx-auto h-[112px] w-[112px] overflow-hidden rounded-full bg-zinc-900 sm:h-[128px] sm:w-[128px]">
@@ -130,12 +137,12 @@ export default async function SeriesDetailsPage({
                   <p className="mt-1 truncate text-xs text-gray-500">{person.character}</p>
                 </div>
               ))}
-            </div>
+            </EpisodeCarousel>
           </section>
         )}
 
         {videos.length > 0 && (
-          <section className="py-6"><h2 className="mb-6 text-2xl font-bold">Trailers</h2><div className="hide-scrollbar flex gap-4 overflow-x-auto pb-6">{videos.map((video: any) => <a key={video.id} href={`https://www.youtube.com/watch?v=${video.key}`} target="_blank" rel="noreferrer" className="group relative aspect-video w-[280px] shrink-0 overflow-hidden rounded-xl sm:w-[330px]"><img src={`https://img.youtube.com/vi/${video.key}/hqdefault.jpg`} alt={video.name} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" /><div className="absolute inset-0 bg-gradient-to-t from-black/90 to-transparent" /><div className="absolute bottom-4 left-4"><p className="text-sm font-bold">{video.name}</p><p className="text-xs text-gray-300">{video.type}</p></div></a>)}</div></section>
+          <section className="py-6"><h2 className="mb-6 text-2xl font-bold">Trailers</h2><EpisodeCarousel>{videos.map((video: any) => <a key={video.id} href={`https://www.youtube.com/watch?v=${video.key}`} target="_blank" rel="noreferrer" className="group relative aspect-video w-[280px] shrink-0 overflow-hidden rounded-xl sm:w-[330px]"><img src={`https://img.youtube.com/vi/${video.key}/hqdefault.jpg`} alt={video.name} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" /><div className="absolute inset-0 bg-gradient-to-t from-black/90 to-transparent" /><div className="absolute bottom-4 left-4"><p className="text-sm font-bold">{video.name}</p><p className="text-xs text-gray-300">{video.type}</p></div></a>)}</EpisodeCarousel></section>
         )}
 
         <section id="player" className="scroll-mt-28 py-10">

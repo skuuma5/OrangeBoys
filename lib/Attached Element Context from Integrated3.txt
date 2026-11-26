@@ -1,0 +1,160 @@
+Attached Element Context from Integrated Browser
+
+Element: div.absolute.inset-0.z-10.flex.flex-col.justify-end.bg-gradient-to-t.from-black.via-black/60.to-transparent.p-4.opacity-0.transition-opacity.duration-300.group-hover:opacity-100
+
+URL: http://localhost:3000/
+
+HTML Path: main.min-h-screen > div.flex.flex-col.gap-0 > div.relative.-mt-16.space-y-4.pb-20.lg:-mt-20.lg:space-y-6 > section.space-y-4.py-5.md:py-7 > div.hide-scrollbar.mx-auto.flex.w-full.max-w-[1600px].gap-4.overflow-x-auto.px-5.pb-4.sm:px-8.md:px-12.lg:px-16 > div.w-[150px].shrink-0.sm:w-[180px].md:w-[210px].lg:w-[230px].xl:w-[250px] > div.group.relative.aspect-[2/3].w-full.overflow-hidden.rounded-xl.bg-zinc-900.shadow-lg.cursor-pointer > div.absolute.inset-0.z-10.flex.flex-col.justify-end.bg-gradient-to-t.from-black.via-black/60.to-transparent.p-4.opacity-0.transition-opacity.duration-300.group-hover:opacity-100
+
+Outer HTML:
+```html
+<div class="absolute inset-0 z-10 flex flex-col justify-end bg-gradient-to-t from-black via-black/60 to-transparent p-4 opacity-0 transition-opacity duration-300 group-hover:opacity-100"><div class="space-y-2"><h3 class="text-sm font-bold text-white line-clamp-1">Ali G: Who Iz I?</h3><div class="flex items-center justify-between"><div class="flex items-center gap-1.5 text-[10px] font-medium text-gray-300"><span class="flex items-center gap-0.5 text-orange-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-star h-3 w-3 fill-current"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>5.9</span><span>•</span><span>2026</span><span>•</span><span class="uppercase">movie</span></div></div><div class="flex items-center gap-2 pt-2"><a class="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-white shadow-lg transition-transform hover:scale-110" href="/movie/1727734"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-play h-4 w-4 fill-current ml-0.5"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg></a><button class="flex h-8 w-8 items-center justify-center rounded-full bg-white/20 text-white backdrop-blur-md transition-transform hover:scale-110 hover:bg-white/30"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus h-4 w-4"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg></button><button class="ml-auto flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-white transition-transform hover:scale-110 hover:bg-white/20"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-info h-4 w-4"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg></button></div></div></div>
+```
+
+Dimensions:
+- top: 114px
+- left: 43px
+- width: 220px
+- height: 331px
+
+CSS:
+```css
+*, ::before, ::after { --tw-border-spacing-x: 0;
+  --tw-border-spacing-y: 0;
+  --tw-translate-x: 0;
+  --tw-translate-y: 0;
+  --tw-rotate: 0;
+  --tw-skew-x: 0;
+  --tw-skew-y: 0;
+  --tw-scale-x: 1;
+  --tw-scale-y: 1;
+  --tw-pan-x:  ;
+  --tw-pan-y:  ;
+  --tw-pinch-zoom:  ;
+  --tw-scroll-snap-strictness: proximity;
+  --tw-gradient-from-position:  ;
+  --tw-gradient-via-position:  ;
+  --tw-gradient-to-position:  ;
+  --tw-ordinal:  ;
+  --tw-slashed-zero:  ;
+  --tw-numeric-figure:  ;
+  --tw-numeric-spacing:  ;
+  --tw-numeric-fraction:  ;
+  --tw-ring-inset:  ;
+  --tw-ring-offset-width: 0px;
+  --tw-ring-offset-color: #fff;
+  --tw-ring-color: rgb(59 130 246 / 0.5);
+  --tw-ring-offset-shadow: 0 0 #0000;
+  --tw-ring-shadow: 0 0 #0000;
+  --tw-shadow: 0 0 #0000;
+  --tw-shadow-colored: 0 0 #0000;
+  --tw-blur:  ;
+  --tw-brightness:  ;
+  --tw-contrast:  ;
+  --tw-grayscale:  ;
+  --tw-hue-rotate:  ;
+  --tw-invert:  ;
+  --tw-saturate:  ;
+  --tw-sepia:  ;
+  --tw-drop-shadow:  ;
+  --tw-backdrop-blur:  ;
+  --tw-backdrop-brightness:  ;
+  --tw-backdrop-contrast:  ;
+  --tw-backdrop-grayscale:  ;
+  --tw-backdrop-hue-rotate:  ;
+  --tw-backdrop-invert:  ;
+  --tw-backdrop-opacity:  ;
+  --tw-backdrop-saturate:  ;
+  --tw-backdrop-sepia:  ;
+  --tw-contain-size:  ;
+  --tw-contain-layout:  ;
+  --tw-contain-paint:  ;
+  --tw-contain-style:  ; }
+*, ::before, ::after { box-sizing: border-box; /* 1 */
+  border-width: 0; /* 2 */
+  border-style: solid; /* 2 */
+  border-color: #e5e7eb; /* 2 */ }
+* { border-color: hsl(var(--border)); }
+.absolute { position: absolute; }
+.inset-0 { inset: 0px; }
+.z-10 { z-index: 10; }
+.flex { display: flex; }
+.flex-col { flex-direction: column; }
+.justify-end { justify-content: flex-end; }
+.bg-gradient-to-t { background-image: linear-gradient(to top, var(--tw-gradient-stops)); }
+.from-black { --tw-gradient-from: #000 var(--tw-gradient-from-position);
+  --tw-gradient-to: rgb(0 0 0 / 0) var(--tw-gradient-to-position);
+  --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to); }
+.via-black\/60 { --tw-gradient-to: rgb(0 0 0 / 0)  var(--tw-gradient-to-position);
+  --tw-gradient-stops: var(--tw-gradient-from), rgb(0 0 0 / 0.6) var(--tw-gradient-via-position), var(--tw-gradient-to); }
+.to-transparent { --tw-gradient-to: transparent var(--tw-gradient-to-position); }
+.p-4 { padding: 1rem; }
+.opacity-0 { opacity: 0; }
+.transition-opacity { transition-property: opacity;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: 150ms; }
+.duration-300 { transition-duration: 300ms; }
+.duration-300 { animation-duration: 300ms; }
+.group:hover .group-hover\:opacity-100 { opacity: 1; }
+
+/* Pseudo-elements */
+::before, ::after { --tw-content: ''; }
+::selection { background: rgba(255, 106, 0, 0.35);
+    color: white; }
+
+/* Inherited */
+.cursor-pointer { cursor: pointer }
+body { color: hsl(var(--foreground)); font-feature-settings: "rlig" 1, "calt" 1 }
+.text-white { color: rgb(255 255 255 / var(--tw-text-opacity, 1)) }
+.__className_d8ebd1 { font-family: '__Inter_d8ebd1', '__Inter_Fallback_d8ebd1'; font-style: normal }
+html, :host { line-height: 1.5; tab-size: 4 }
+
+/* Resolved values */
+padding: 16px;
+border: 0px solid rgb(38, 38, 38);
+animation-duration: 0.3s;
+background-attachment: scroll;
+background-clip: border-box;
+background-color: rgba(0, 0, 0, 0);
+background-image: linear-gradient(to top, rgb(0, 0, 0), rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0));
+background-origin: padding-box;
+background-position-x: 0%;
+background-position-y: 0%;
+background-repeat: repeat;
+background-size: auto;
+bottom: 0px;
+box-sizing: border-box;
+color: rgb(255, 255, 255);
+cursor: pointer;
+display: flex;
+flex-direction: column;
+font-family: __Inter_d8ebd1, __Inter_Fallback_d8ebd1;
+font-feature-settings: "calt", "rlig";
+font-style: normal;
+height: 315px;
+justify-content: flex-end;
+left: 0px;
+line-height: 24px;
+opacity: 1;
+position: absolute;
+right: 0px;
+tab-size: 4;
+top: 0px;
+transition-duration: 0.3s;
+transition-property: opacity;
+transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+unicode-bidi: isolate /*UA*/;
+width: 210px;
+z-index: 10;
+
+/* CSS variables */
+--border: 0 0% 15%;
+--tw-gradient-stops: #000 , rgb(0 0 0 / 0.6) , transparent ;
+--tw-text-opacity: 1;
+--tw-gradient-from: #000 ;
+--tw-gradient-to: transparent ;
+--tw-gradient-via-position: ;
+--tw-gradient-to-position: ;
+--foreground: 0 0% 98%;
+--tw-gradient-from-position: ;
+```

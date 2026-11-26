@@ -12,6 +12,7 @@ export interface Content {
   genres: string[];
   backdropUrl: string;
   posterUrl: string;
+  titleLogo?: string;
   trailerUrl?: string;
   status?: string;
   seasons?: number;

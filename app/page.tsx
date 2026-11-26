@@ -1,50 +1,165 @@
+import { Content } from "@/types"
 import { Hero } from "@/components/hero"
 import { ContentSection } from "@/components/content-section"
 import { ProviderSection } from "@/components/provider-section"
 import { ContinueWatching } from "@/components/continue-watching"
 import { BecauseYouWatched } from "@/components/because-you-watched"
-import { getTrendingMovies, getTrendingTV, getPopularAnime } from "@/lib/tmdb"
+import { TopTenSection } from "@/components/top-ten-section"
+import {
+  getTrendingMovies,
+  getTrendingTV,
+  getPopularAnime,
+  getNowPlayingMovies,
+  getUpcomingMovies,
+  getTopRatedMovies,
+  getTopRatedTV,
+  getGenreMovies,
+  getTMDBTitleLogo,
+} from "@/lib/tmdb"
 
 export default async function Home() {
-  const [trendingMovies, trendingSeries, trendingAnime] = await Promise.all([
-    getTrendingMovies(),
-    getTrendingTV(),
-    getPopularAnime(),
+  const [
+    trendingMovies,
+    trendingSeries,
+    trendingAnime,
+    nowPlayingMovies,
+    upcomingMovies,
+    topRatedMovies,
+    topRatedSeries,
+    actionMovies,
+    sciFiMovies,
+    horrorMovies,
+    comedyMovies,
+  ] = await Promise.all([
+    getTrendingMovies().catch((): Content[] => []),
+    getTrendingTV().catch((): Content[] => []),
+    getPopularAnime().catch((): Content[] => []),
+    getNowPlayingMovies().catch((): Content[] => []),
+    getUpcomingMovies().catch((): Content[] => []),
+    getTopRatedMovies().catch((): Content[] => []),
+    getTopRatedTV().catch((): Content[] => []),
+    getGenreMovies(28).catch((): Content[] => []),
+    getGenreMovies(878).catch((): Content[] => []),
+    getGenreMovies(27).catch((): Content[] => []),
+    getGenreMovies(35).catch((): Content[] => []),
   ])
-  const featuredContent = trendingMovies[0]
+
+  const heroItems = await Promise.all(
+    trendingMovies.slice(0, 7).map(async (item: Content) => ({
+      ...item,
+      titleLogo: await getTMDBTitleLogo("movie", item.id),
+    }))
+  )
+  const featuredContent = heroItems[0] || trendingMovies[0]
 
   return (
     <div className="flex flex-col gap-0">
-      <Hero content={featuredContent} items={trendingMovies.slice(0, 7)} />
+      <Hero content={featuredContent} items={heroItems} />
 
       <div className="relative -mt-16 space-y-4 pb-20 lg:-mt-20 lg:space-y-6">
         <ContinueWatching />
         <BecauseYouWatched />
         <ProviderSection />
 
+        {/* Top 10 Today */}
+        <TopTenSection
+          title="Top 10 Today"
+          items={trendingMovies}
+          href="/category/movie/top10"
+        />
+
+        {/* Trending Movies */}
         <ContentSection
           title="Trending Movies"
           items={trendingMovies}
-          href="/movies"
+          href="/category/movie/trending"
         />
 
+        {/* Popular TV Series */}
         <ContentSection
           title="Popular TV Series"
           items={trendingSeries}
-          href="/series"
+          href="/category/tv/popular"
         />
 
+        {/* Now Playing in Theaters */}
+        {nowPlayingMovies.length > 0 && (
+          <ContentSection
+            title="Now Playing in Theaters"
+            items={nowPlayingMovies}
+            href="/category/movie/now_playing"
+          />
+        )}
+
+        {/* Top Rated Movies */}
+        {topRatedMovies.length > 0 && (
+          <ContentSection
+            title="Top Rated Movies"
+            items={topRatedMovies}
+            href="/category/movie/top_rated"
+          />
+        )}
+
+        {/* Top Rated TV Series */}
+        {topRatedSeries.length > 0 && (
+          <ContentSection
+            title="Top Rated TV Series"
+            items={topRatedSeries}
+            href="/category/tv/top_rated"
+          />
+        )}
+
+        {/* Upcoming Releases */}
+        {upcomingMovies.length > 0 && (
+          <ContentSection
+            title="Upcoming Releases"
+            items={upcomingMovies}
+            href="/category/movie/upcoming"
+          />
+        )}
+
+        {/* Trending Anime */}
         <ContentSection
           title="Trending Anime"
           items={trendingAnime}
-          href="/anime"
+          href="/category/anime/trending"
         />
 
-        <ContentSection
-          title="Recently Added"
-          items={[...trendingMovies].reverse()}
-          href="/movies"
-        />
+        {/* Action & Adventure */}
+        {actionMovies.length > 0 && (
+          <ContentSection
+            title="Action & Adventure"
+            items={actionMovies}
+            href="/category/movie/action"
+          />
+        )}
+
+        {/* Sci-Fi & Fantasy */}
+        {sciFiMovies.length > 0 && (
+          <ContentSection
+            title="Sci-Fi & Fantasy"
+            items={sciFiMovies}
+            href="/category/movie/scifi"
+          />
+        )}
+
+        {/* Horror & Thriller */}
+        {horrorMovies.length > 0 && (
+          <ContentSection
+            title="Horror & Thriller"
+            items={horrorMovies}
+            href="/category/movie/horror"
+          />
+        )}
+
+        {/* Comedy Hits */}
+        {comedyMovies.length > 0 && (
+          <ContentSection
+            title="Comedy Hits"
+            items={comedyMovies}
+            href="/category/movie/comedy"
+          />
+        )}
       </div>
     </div>
   )

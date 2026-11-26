@@ -36,7 +36,7 @@ export async function getTrendingTV() {
 }
 
 export async function getMovieDetails(id: string) {
-  return fetchTMDB(`/movie/${id}`, { append_to_response: "videos,credits,similar,watch/providers" });
+  return fetchTMDB(`/movie/${id}`, { append_to_response: "videos,credits,similar,watch/providers,images" });
 }
 
 export async function getMovieRecommendations(id: string) {
@@ -50,11 +50,44 @@ export async function getTVRecommendations(id: string) {
 }
 
 export async function getTVDetails(id: string) {
-  return fetchTMDB(`/tv/${id}`, { append_to_response: "videos,credits,similar,watch/providers" });
+  return fetchTMDB(`/tv/${id}`, { append_to_response: "videos,credits,similar,watch/providers,images" });
+}
+
+export function getTMDBLogoUrl(images: any) {
+  const logos = images?.logos || [];
+  const logo = logos.find((item: any) => item.iso_639_1 === "en")
+    || logos.find((item: any) => item.iso_639_1 === null)
+    || logos[0];
+  return logo?.file_path ? `https://image.tmdb.org/t/p/w500${logo.file_path}` : null;
+}
+
+export async function getTMDBTitleLogo(type: "movie" | "tv", id: string) {
+  try {
+    const images = await fetchTMDB(`/${type}/${id}/images`);
+    return getTMDBLogoUrl(images);
+  } catch {
+    return null;
+  }
 }
 
 export async function getTVSeason(id: string, season: number) {
   return fetchTMDB(`/tv/${id}/season/${season}`);
+}
+
+export async function getTVEpisodeRatings(id: string) {
+  const details = await getTVDetails(id);
+  const seasons = (details.seasons || []).filter((season: any) => season.season_number > 0);
+  return Promise.all(seasons.map(async (season: any) => {
+    const data = await getTVSeason(id, season.season_number);
+    return {
+      seasonNumber: season.season_number,
+      episodes: (data.episodes || []).map((episode: any) => ({
+        episodeNumber: episode.episode_number,
+        rating: Number(episode.vote_average || 0),
+        voteCount: Number(episode.vote_count || 0),
+      })),
+    };
+  }));
 }
 
 export async function searchContent(query: string) {
@@ -129,7 +162,7 @@ export async function getPopularAnime() {
 
 export async function getCatalogContent(
   mediaType: "movie" | "tv" | "anime",
-  options: { genre?: string; sort?: string } = {},
+  options: { genre?: string; sort?: string; page?: number } = {},
 ) {
   const isAnime = mediaType === "anime";
   const endpoint = `/discover/${isAnime ? "tv" : mediaType}`;
@@ -141,7 +174,7 @@ export async function getCatalogContent(
   const params: Record<string, string> = {
     language: "en-US",
     sort_by: sortMap[options.sort || "popular"] || sortMap.popular,
-    page: "1",
+    page: String(options.page || 1),
   };
 
   if (options.genre) {
@@ -163,29 +196,66 @@ export async function getCatalogContent(
   return (data.results || []).map((item: any) => mapTMDBContent(item, type));
 }
 
+const genreSlugMap: Record<string, { movieGenre: string; tvGenre: string }> = {
+  action: { movieGenre: "28", tvGenre: "10759" },
+  scifi: { movieGenre: "878", tvGenre: "10765" },
+  horror: { movieGenre: "27", tvGenre: "9648" },
+  comedy: { movieGenre: "35", tvGenre: "35" },
+  animation: { movieGenre: "16", tvGenre: "16" },
+};
+
 export async function getDiscoverContent(
   mediaType: "movie" | "tv" | "anime",
-  category: "popular" | "trending" | "top_rated" = "popular",
+  category: string = "popular",
+  page: number = 1,
 ) {
   const isAnime = mediaType === "anime";
-  const endpoint = category === "trending"
-    ? `/trending/${isAnime ? "tv" : mediaType}/week`
-    : isAnime
-      ? "/discover/tv"
-      : `/${mediaType}/${category}`;
-  const params: Record<string, string> = isAnime
-    ? {
-        language: "en-US",
-        sort_by: category === "top_rated" ? "vote_average.desc" : "popularity.desc",
-        with_genres: "16",
-        with_origin_country: "JP",
-        "vote_count.gte": "50",
-        page: "1",
-      }
-    : { language: "en-US", page: "1" };
+  const targetMedia = isAnime ? "tv" : mediaType;
+  const isTV = targetMedia === "tv";
+
+  let endpoint = `/${targetMedia}/${category}`;
+  const params: Record<string, string> = {
+    language: "en-US",
+    page: String(page),
+  };
+
+  if (category === "trending") {
+    endpoint = `/trending/${targetMedia}/week`;
+  } else if (category === "top10") {
+    endpoint = `/trending/${targetMedia}/day`;
+  } else if (category === "now_playing") {
+    endpoint = isTV ? "/tv/on_the_air" : "/movie/now_playing";
+  } else if (category === "upcoming") {
+    endpoint = isTV ? "/tv/airing_today" : "/movie/upcoming";
+  } else if (category === "top_rated" || category === "popular") {
+    endpoint = `/${targetMedia}/${category}`;
+  } else if (genreSlugMap[category]) {
+    endpoint = `/discover/${targetMedia}`;
+    params.sort_by = "popularity.desc";
+    params.with_genres = isTV ? genreSlugMap[category].tvGenre : genreSlugMap[category].movieGenre;
+  } else if (/^\d+$/.test(category)) {
+    endpoint = `/discover/${targetMedia}`;
+    params.sort_by = "popularity.desc";
+    params.with_genres = category;
+  }
+
+  if (isAnime) {
+    endpoint = "/discover/tv";
+    params.with_genres = "16";
+    params.with_origin_country = "JP";
+    params["vote_count.gte"] = "50";
+    params.sort_by = category === "top_rated" ? "vote_average.desc" : "popularity.desc";
+  }
+
   const data = await fetchTMDB(endpoint, params);
   const type = mediaType === "anime" ? "anime" : mediaType === "tv" ? "series" : "movie";
-  return (data.results || []).map((item: any) => mapTMDBContent(item, type));
+  let results = (data.results || []).map((item: any) => mapTMDBContent(item, type));
+
+  if (category === "top10") {
+    results = results.slice(0, 10);
+  }
+
+  return results;
 }
 
 export async function getProviderContent(providerId: string, mediaType: "movie" | "tv" = "movie") {
@@ -198,4 +268,66 @@ export async function getProviderContent(providerId: string, mediaType: "movie" 
   });
   const type = mediaType === "tv" ? "series" : "movie";
   return (data.results || []).map((item: any) => mapTMDBContent(item, type));
+}
+
+export async function getNowPlayingMovies() {
+  const data = await fetchTMDB("/movie/now_playing", { language: "en-US", page: "1" });
+  return (data.results || []).map((item: any) => mapTMDBContent(item, "movie"));
+}
+
+export async function getUpcomingMovies() {
+  const data = await fetchTMDB("/movie/upcoming", { language: "en-US", page: "1" });
+  return (data.results || []).map((item: any) => mapTMDBContent(item, "movie"));
+}
+
+export async function getTopRatedMovies() {
+  const data = await fetchTMDB("/movie/top_rated", { language: "en-US", page: "1" });
+  return (data.results || []).map((item: any) => mapTMDBContent(item, "movie"));
+}
+
+export async function getTopRatedTV() {
+  const data = await fetchTMDB("/tv/top_rated", { language: "en-US", page: "1" });
+  return (data.results || []).map((item: any) => mapTMDBContent(item, "series"));
+}
+
+export async function getGenreMovies(genreId: number | string) {
+  const data = await fetchTMDB("/discover/movie", {
+    language: "en-US",
+    sort_by: "popularity.desc",
+    with_genres: String(genreId),
+    page: "1",
+  });
+  return (data.results || []).map((item: any) => mapTMDBContent(item, "movie"));
+}
+
+export async function getYouTubeTrailerFeed(page = 1) {
+  const [movieData, tvData] = await Promise.all([
+    fetchTMDB("/trending/movie/week", { language: "en-US", page: String(page) }),
+    fetchTMDB("/trending/tv/week", { language: "en-US", page: String(page) }),
+  ]);
+
+  const candidates = [
+    ...(movieData.results || []).slice(0, 8).map((item: any) => ({ item, mediaType: "movie" as const, contentType: "movie" as const })),
+    ...(tvData.results || []).slice(0, 8).map((item: any) => ({ item, mediaType: "tv" as const, contentType: "series" as const })),
+  ];
+
+  const results = await Promise.all(candidates.map(async ({ item, mediaType, contentType }) => {
+    try {
+      const videoData = await fetchTMDB(`/${mediaType}/${item.id}/videos`, { language: "en-US" });
+      const video = (videoData.results || [])
+        .filter((entry: any) => entry.site === "YouTube" && ["Trailer", "Teaser"].includes(entry.type))
+        .sort((a: any, b: any) => Number(b.official) - Number(a.official))[0];
+      if (!video?.key) return null;
+
+      return {
+        ...mapTMDBContent(item, contentType),
+        videoKey: video.key,
+        videoName: video.name,
+      };
+    } catch {
+      return null;
+    }
+  }));
+
+  return results.filter(Boolean);
 }
