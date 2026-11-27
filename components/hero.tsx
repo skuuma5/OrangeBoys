@@ -4,6 +4,7 @@ import * as React from "react"
 import { Play, Plus, Info, Star } from "lucide-react"
 import { Content } from "@/types"
 import Link from "next/link"
+import { AmbientBackdrop } from "./ambient-backdrop"
 
 interface HeroProps {
   content: Content
@@ -24,15 +25,8 @@ export function Hero({ content, items = [content] }: HeroProps) {
   }, [slides.length])
 
   return (
-    <div className="relative h-[72svh] min-h-[620px] w-full sm:h-[82svh] lg:h-[82svh] lg:min-h-[680px]">
-      <div key={`site-bg-${activeContent.id}`} className="pointer-events-none fixed inset-0 -z-20 overflow-hidden">
-        <img
-          src={activeContent.backdropUrl || activeContent.posterUrl}
-          alt=""
-          aria-hidden="true"
-          className="h-full w-full scale-110 object-cover opacity-[0.10] blur-[42px] saturate-[1.02] brightness-[0.82] transition-opacity duration-700"
-        />
-      </div>
+    <div className="relative h-[90svh] min-h-[680px] w-full sm:h-[92svh] lg:h-[94svh]">
+      <AmbientBackdrop items={slides} activeIndex={activeIndex} />
       {/* Backdrop Image */}
       <div className="absolute inset-0">
         <img

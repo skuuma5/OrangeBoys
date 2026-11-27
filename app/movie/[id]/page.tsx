@@ -7,6 +7,7 @@ import { ShareButton } from "@/components/share-button"
 import Link from "next/link"
 import { getMoviePlayerSources } from "@/lib/player-sources"
 import { EpisodeCarousel } from "@/components/episode-carousel"
+import { CommentsSection } from "@/components/comments-section"
 
 export default async function MovieDetailsPage({ params }: { params: { id: string } }) {
   const data = await getMovieDetails(params.id)
@@ -26,10 +27,6 @@ export default async function MovieDetailsPage({ params }: { params: { id: strin
         <div className="absolute inset-0 bg-gradient-to-r from-black via-black/70 to-black/20" />
         <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-black/25" />
         <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-black/80 to-transparent" />
-
-        <Link href="/movies" className="absolute left-5 top-24 z-20 flex h-12 w-12 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur-md transition hover:bg-primary md:left-8 md:top-28">
-          <ArrowLeft className="h-6 w-6" />
-        </Link>
 
         <div className="absolute bottom-0 left-0 right-0 z-10 w-full px-5 pb-10 sm:px-8 md:px-12 lg:px-16 md:pb-14">
           <div className="grid items-end gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
@@ -125,6 +122,8 @@ export default async function MovieDetailsPage({ params }: { params: { id: strin
           <VideoPlayer title={movie.title} embedUrl={playerUrl} sources={playerSources} history={{ tmdbId: params.id, type: "movie", title: movie.title, description: movie.description, releaseDate: movie.releaseDate, rating: Number(movie.rating), backdropUrl: movie.backdropUrl, posterUrl: movie.posterUrl }} />
         </section>
       </div>
+
+      <CommentsSection tmdbId={params.id} contentType="movie" />
 
       <ContentSection title="Similar Movies" items={similarMovies} />
     </div>

@@ -15,6 +15,7 @@ import {
   getTopRatedTV,
   getGenreMovies,
   getTMDBTitleLogo,
+  getWatchProviders,
 } from "@/lib/tmdb"
 
 export default async function Home() {
@@ -30,6 +31,7 @@ export default async function Home() {
     sciFiMovies,
     horrorMovies,
     comedyMovies,
+    watchProviders,
   ] = await Promise.all([
     getTrendingMovies().catch((): Content[] => []),
     getTrendingTV().catch((): Content[] => []),
@@ -42,6 +44,7 @@ export default async function Home() {
     getGenreMovies(878).catch((): Content[] => []),
     getGenreMovies(27).catch((): Content[] => []),
     getGenreMovies(35).catch((): Content[] => []),
+    getWatchProviders(),
   ])
 
   const heroItems = await Promise.all(
@@ -59,7 +62,7 @@ export default async function Home() {
       <div className="relative -mt-16 space-y-4 pb-20 lg:-mt-20 lg:space-y-6">
         <ContinueWatching />
         <BecauseYouWatched />
-        <ProviderSection />
+        <ProviderSection initialProviders={watchProviders} />
 
         {/* Top 10 Today */}
         <TopTenSection

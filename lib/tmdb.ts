@@ -41,12 +41,22 @@ export async function getMovieDetails(id: string) {
 
 export async function getMovieRecommendations(id: string) {
   const data = await fetchTMDB(`/movie/${id}/recommendations`, { language: "en-US", page: "1" });
-  return (data.results || []).map((item: any) => mapTMDBContent(item, "movie"));
+  const results = data.results || [];
+  if (results.length > 0) {
+    return results.map((item: any) => mapTMDBContent(item, "movie"));
+  }
+  const similar = await fetchTMDB(`/movie/${id}/similar`, { language: "en-US", page: "1" });
+  return (similar.results || []).map((item: any) => mapTMDBContent(item, "movie"));
 }
 
 export async function getTVRecommendations(id: string) {
   const data = await fetchTMDB(`/tv/${id}/recommendations`, { language: "en-US", page: "1" });
-  return (data.results || []).map((item: any) => mapTMDBContent(item, "series"));
+  const results = data.results || [];
+  if (results.length > 0) {
+    return results.map((item: any) => mapTMDBContent(item, "series"));
+  }
+  const similar = await fetchTMDB(`/tv/${id}/similar`, { language: "en-US", page: "1" });
+  return (similar.results || []).map((item: any) => mapTMDBContent(item, "series"));
 }
 
 export async function getTVDetails(id: string) {
@@ -128,11 +138,14 @@ export function mapTMDBContent(item: any, type: "movie" | "series" | "anime" = "
     description: item.overview || "",
     type,
     releaseDate: date ? date.slice(0, 4) : "",
+    fullReleaseDate: date || undefined,
     rating: Number(Number(item.vote_average || 0).toFixed(1)),
     duration: item.runtime ? `${Math.floor(item.runtime / 60)}h ${item.runtime % 60}m` : undefined,
     genres,
     backdropUrl: getTMDBImageUrl(item.backdrop_path, "backdrop"),
     posterUrl: getTMDBImageUrl(item.poster_path, "poster"),
+    hasBackdrop: Boolean(item.backdrop_path),
+    hasPoster: Boolean(item.poster_path),
     status: item.status,
     seasons: item.number_of_seasons,
     episodes: item.number_of_episodes,
@@ -162,7 +175,7 @@ export async function getPopularAnime() {
 
 export async function getCatalogContent(
   mediaType: "movie" | "tv" | "anime",
-  options: { genre?: string; sort?: string; page?: number } = {},
+  options: { genre?: string; sort?: string; year?: string; page?: number } = {},
 ) {
   const isAnime = mediaType === "anime";
   const endpoint = `/discover/${isAnime ? "tv" : mediaType}`;
@@ -179,6 +192,14 @@ export async function getCatalogContent(
 
   if (options.genre) {
     params.with_genres = options.genre;
+  }
+
+  if (options.year && /^\d{4}$/.test(options.year)) {
+    if (isAnime || mediaType === "tv") {
+      params.first_air_date_year = options.year;
+    } else {
+      params.primary_release_year = options.year;
+    }
   }
 
   if (isAnime) {
@@ -258,6 +279,58 @@ export async function getDiscoverContent(
   return results;
 }
 
+export interface WatchProviderItem {
+  id: string;
+  name: string;
+  logoUrl: string;
+}
+
+const DEFAULT_WATCH_PROVIDERS: WatchProviderItem[] = [
+  { id: "8", name: "Netflix", logoUrl: "https://image.tmdb.org/t/p/w154/rK1KljqmbvO9HQa1PBFLILWah72.png" },
+  { id: "9", name: "Prime Video", logoUrl: "https://image.tmdb.org/t/p/w154/gMZdpavHmxFNnLpMHwVxfqeux2g.png" },
+  { id: "337", name: "Disney+", logoUrl: "https://image.tmdb.org/t/p/w154/5eZ872CghnHFLB1j8grszbrx0dx.png" },
+  { id: "350", name: "Apple TV+", logoUrl: "https://image.tmdb.org/t/p/w154/v9SnyvYt0U3KGgBH3Sbh3z4yODe.png" },
+  { id: "15", name: "Hulu", logoUrl: "https://image.tmdb.org/t/p/w154/44uAnmSqvA4yBOdbPWN8YgQHjWm.png" },
+  { id: "1899", name: "HBO Max", logoUrl: "https://image.tmdb.org/t/p/w154/skypuy7SXuugIQeYg0IglmzoKaS.png" },
+  { id: "531", name: "Paramount+", logoUrl: "https://image.tmdb.org/t/p/w154/h5DcR0J2EESLitnhR8xLG1QymTE.png" },
+  { id: "386", name: "Peacock", logoUrl: "https://image.tmdb.org/t/p/w154/a1UIdq5BrkcAxnxcUhFsNbXnxeu.png" },
+  { id: "283", name: "Crunchyroll", logoUrl: "https://image.tmdb.org/t/p/w154/uFL3c4Cq8M6WoLymlC5Y8bmGytV.png" },
+  { id: "43", name: "Starz", logoUrl: "https://image.tmdb.org/t/p/w154/h25xjouKmiSmFiiqw0aDXbxGZo7.png" },
+  { id: "526", name: "AMC+", logoUrl: "https://image.tmdb.org/t/p/w154/wsCUflcmL4dCkzBUaGP8cj1cTkh.png" },
+  { id: "34", name: "MGM+", logoUrl: "https://image.tmdb.org/t/p/w154/q63Uzpu7JAs566vA2G23Lk7LcID.png" },
+  { id: "188", name: "YouTube Premium", logoUrl: "https://image.tmdb.org/t/p/w154/eWHpKZihdiY617s5LipWJWvN28U.png" },
+  { id: "192", name: "YouTube", logoUrl: "https://image.tmdb.org/t/p/w154/5Maob4o5w8oZnNeYpCDyVFD3M7X.png" },
+  { id: "73", name: "Tubi TV", logoUrl: "https://image.tmdb.org/t/p/w154/9dEuvA8wg5TSeFBZlPxSVxFdimJ.png" },
+  { id: "300", name: "Pluto TV", logoUrl: "https://image.tmdb.org/t/p/w154/fN4czqaMQNLeF6sSSIjGbAWzvwK.png" },
+];
+
+export async function getWatchProviders(): Promise<WatchProviderItem[]> {
+  try {
+    const data = await fetchTMDB("/watch/providers/movie", {
+      watch_region: "US",
+      language: "en-US",
+    });
+    const byId = new Map<string, { provider_name?: string; logo_path?: string }>();
+    for (const item of data.results || []) {
+      if (item?.provider_id != null && item?.logo_path) {
+        byId.set(String(item.provider_id), item);
+      }
+    }
+    return DEFAULT_WATCH_PROVIDERS.map((fallback) => {
+      const live = byId.get(fallback.id);
+      return live?.logo_path
+        ? {
+            id: fallback.id,
+            name: fallback.name,
+            logoUrl: `https://image.tmdb.org/t/p/w154${live.logo_path}`,
+          }
+        : fallback;
+    });
+  } catch {
+    return DEFAULT_WATCH_PROVIDERS;
+  }
+}
+
 export async function getProviderContent(providerId: string, mediaType: "movie" | "tv" = "movie") {
   const data = await fetchTMDB(`/discover/${mediaType}`, {
     language: "en-US",
@@ -278,6 +351,144 @@ export async function getNowPlayingMovies() {
 export async function getUpcomingMovies() {
   const data = await fetchTMDB("/movie/upcoming", { language: "en-US", page: "1" });
   return (data.results || []).map((item: any) => mapTMDBContent(item, "movie"));
+}
+
+export async function getUpcomingTV() {
+  const today = new Date().toISOString().slice(0, 10);
+  const data = await fetchTMDB("/discover/tv", {
+    language: "en-US",
+    sort_by: "popularity.desc",
+    "first_air_date.gte": today,
+    page: "1",
+  });
+  return (data.results || []).map((item: any) => mapTMDBContent(item, "series"));
+}
+
+export async function getUpcomingAnime() {
+  const today = new Date().toISOString().slice(0, 10);
+  const data = await fetchTMDB("/discover/tv", {
+    language: "en-US",
+    sort_by: "popularity.desc",
+    with_genres: "16",
+    with_origin_country: "JP",
+    "first_air_date.gte": today,
+    page: "1",
+  });
+  return (data.results || []).map((item: any) => mapTMDBContent(item, "anime"));
+}
+
+function addDaysIso(baseIso: string, days: number): string {
+  const dt = new Date(`${baseIso}T00:00:00Z`);
+  dt.setUTCDate(dt.getUTCDate() + days);
+  return dt.toISOString().slice(0, 10);
+}
+
+export function selectComingSoonItems<
+  T extends { id: string; fullReleaseDate?: string; releaseDate?: string },
+>(
+  candidates: readonly T[],
+  excludeIds: ReadonlySet<string>,
+  todayIso: string = new Date().toISOString().slice(0, 10),
+  limit = 20
+): T[] {
+  const seen = new Set<string>();
+  return candidates
+    .filter((item) => {
+      if (excludeIds.has(item.id) || seen.has(item.id)) return false;
+      const dateStr = item.fullReleaseDate;
+      if (!dateStr || dateStr < todayIso) return false;
+      seen.add(item.id);
+      return true;
+    })
+    .sort((a, b) =>
+      (a.fullReleaseDate ?? "").localeCompare(b.fullReleaseDate ?? "")
+    )
+    .slice(0, limit);
+}
+
+export async function getComingSoonMovies(
+  excludeIds: ReadonlySet<string> = new Set()
+) {
+  const today = new Date().toISOString().slice(0, 10);
+  const windowEnd = addDaysIso(today, 90);
+  const [page1, page2] = await Promise.all([
+    fetchTMDB("/discover/movie", {
+      language: "en-US",
+      sort_by: "primary_release_date.asc",
+      "primary_release_date.gte": today,
+      "primary_release_date.lte": windowEnd,
+      page: "1",
+    }),
+    fetchTMDB("/discover/movie", {
+      language: "en-US",
+      sort_by: "popularity.desc",
+      "primary_release_date.gte": today,
+      "primary_release_date.lte": windowEnd,
+      page: "1",
+    }),
+  ]);
+  const mapped = [...(page2.results || []), ...(page1.results || [])].map(
+    (item: any) => mapTMDBContent(item, "movie")
+  );
+  return selectComingSoonItems(mapped, excludeIds, today);
+}
+
+export async function getComingSoonTV(
+  excludeIds: ReadonlySet<string> = new Set()
+) {
+  const today = new Date().toISOString().slice(0, 10);
+  const windowEnd = addDaysIso(today, 90);
+  const [page1, page2] = await Promise.all([
+    fetchTMDB("/discover/tv", {
+      language: "en-US",
+      sort_by: "first_air_date.asc",
+      "first_air_date.gte": today,
+      "first_air_date.lte": windowEnd,
+      page: "1",
+    }),
+    fetchTMDB("/discover/tv", {
+      language: "en-US",
+      sort_by: "popularity.desc",
+      "first_air_date.gte": today,
+      "first_air_date.lte": windowEnd,
+      page: "2",
+    }),
+  ]);
+  const mapped = [...(page1.results || []), ...(page2.results || [])].map(
+    (item: any) => mapTMDBContent(item, "series")
+  );
+  return selectComingSoonItems(mapped, excludeIds, today);
+}
+
+export async function getComingSoonAnime(
+  excludeIds: ReadonlySet<string> = new Set()
+) {
+  const today = new Date().toISOString().slice(0, 10);
+  const windowEnd = addDaysIso(today, 180);
+  const [page1, page2] = await Promise.all([
+    fetchTMDB("/discover/tv", {
+      language: "en-US",
+      sort_by: "first_air_date.asc",
+      with_genres: "16",
+      with_origin_country: "JP",
+      "first_air_date.gte": today,
+      "first_air_date.lte": windowEnd,
+      page: "1",
+    }),
+    fetchTMDB("/discover/tv", {
+      language: "en-US",
+      sort_by: "popularity.desc",
+      with_genres: "16",
+      with_origin_country: "JP",
+      "first_air_date.gte": today,
+      "first_air_date.lte": windowEnd,
+      page: "2",
+    }),
+  ]);
+  const mapped = [...(page1.results || []), ...(page2.results || [])].map(
+    (item: any) => mapTMDBContent(item, "anime")
+  );
+  return selectComingSoonItems(mapped, excludeIds, today);
 }
 
 export async function getTopRatedMovies() {

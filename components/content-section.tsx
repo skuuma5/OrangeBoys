@@ -5,6 +5,7 @@ import Link from "next/link"
 import { Content } from "@/types"
 import { ContentCard } from "./content-card"
 import { ChevronLeft, ChevronRight } from "lucide-react"
+import { useDragScroll } from "@/hooks/use-drag-scroll"
 
 interface ContentSectionProps {
   title: string
@@ -13,7 +14,7 @@ interface ContentSectionProps {
 }
 
 export function ContentSection({ title, items, href }: ContentSectionProps) {
-  const scrollerRef = React.useRef<HTMLDivElement>(null)
+  const { ref: scrollerRef, isDragging, dragProps } = useDragScroll<HTMLDivElement>()
 
   const scroll = (direction: "left" | "right") => {
     const scroller = scrollerRef.current
@@ -57,7 +58,10 @@ export function ContentSection({ title, items, href }: ContentSectionProps) {
 
         <div
           ref={scrollerRef}
-          className="hide-scrollbar flex w-full gap-3 overflow-x-auto px-5 py-4 sm:gap-4 sm:px-8 md:px-12 lg:px-16"
+          {...dragProps}
+          className={`hide-scrollbar flex w-full gap-3 overflow-x-auto overflow-y-hidden px-5 py-4 select-none sm:gap-4 sm:px-8 md:px-12 lg:px-16 ${
+            isDragging ? "cursor-grabbing" : "cursor-grab"
+          }`}
         >
           {items.map((item) => (
             <div key={item.id} className="relative z-10 w-[150px] shrink-0 transition-all hover:z-30 sm:w-[180px] md:w-[210px] lg:w-[230px] xl:w-[250px]">

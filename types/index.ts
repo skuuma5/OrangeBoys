@@ -7,11 +7,14 @@ export interface Content {
   description: string;
   type: ContentType;
   releaseDate: string;
+  fullReleaseDate?: string;
   rating: number;
   duration?: string;
   genres: string[];
   backdropUrl: string;
   posterUrl: string;
+  hasBackdrop?: boolean;
+  hasPoster?: boolean;
   titleLogo?: string;
   trailerUrl?: string;
   status?: string;

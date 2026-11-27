@@ -9,9 +9,7 @@ import type { Content } from "@/types"
 import {
   Search as SearchIcon,
   X,
-  ArrowLeft,
 } from "lucide-react"
-import Link from "next/link"
 import RawMicroSlats from "@/components/MicroSlats"
 const MicroSlats = RawMicroSlats as any
 
@@ -92,15 +90,6 @@ function SearchContent() {
       <div className="relative z-10 px-4 pb-24 pt-[84px] md:px-8">
 
         <div className="mx-auto max-w-[1500px]">
-
-          {/* BACK BUTTON */}
-          <Link
-            href="/"
-            aria-label="Back"
-            className="mb-12 flex h-10 w-10 items-center justify-center rounded-full text-white/75 transition-colors hover:bg-white/10 hover:text-white md:absolute md:left-8 md:top-8"
-          >
-            <ArrowLeft className="h-7 w-7" />
-          </Link>
 
           {/* SEARCH INPUT */}
           <div className="mx-auto mb-14 max-w-[620px] pt-1 md:pt-8">

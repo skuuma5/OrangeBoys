@@ -1,7 +1,8 @@
 "use client"
 
 import { useRouter, useSearchParams } from "next/navigation"
-import { ChevronDown, Filter, SlidersHorizontal } from "lucide-react"
+import { Calendar, Filter, SlidersHorizontal } from "lucide-react"
+import { CustomSelect } from "@/components/ui/custom-select"
 
 interface CatalogFiltersProps {
   mediaType: "movie" | "tv" | "anime"
@@ -40,53 +41,69 @@ export function CatalogFilters({ mediaType }: CatalogFiltersProps) {
   const genreOptions = mediaType === "tv" || mediaType === "anime" ? tvGenres : movieGenres
   const selectedGenre = searchParams.get("genre") || ""
   const selectedSort = searchParams.get("sort") || "popular"
+  const selectedYear = searchParams.get("year") || ""
 
-  const updateParam = (name: "genre" | "sort", value: string) => {
+  const currentYear = new Date().getFullYear()
+  const yearOptions = Array.from(
+    { length: currentYear - 1979 },
+    (_, idx) => String(currentYear - idx)
+  )
+
+  const updateParam = (name: "genre" | "sort" | "year", value: string) => {
     const params = new URLSearchParams(searchParams.toString())
-    if (!value || value === "popular" && name === "sort") {
+    if (!value || (value === "popular" && name === "sort")) {
       params.delete(name)
     } else {
       params.set(name, value)
     }
-    router.push(`?${params.toString()}`, { scroll: false })
+    const qs = params.toString()
+    router.push(qs ? `?${qs}` : "?", { scroll: false })
   }
 
-  return (
-    <div className="flex items-center gap-2">
-      <label className="relative flex items-center">
-        <span className="sr-only">Genre</span>
-        <Filter className="pointer-events-none absolute left-4 z-10 h-4 w-4 text-white" />
-        <select
-          value={selectedGenre}
-          onChange={(event) => updateParam("genre", event.target.value)}
-          className="h-[38px] appearance-none rounded-full border border-white/20 bg-black/50 pl-10 pr-9 text-sm font-medium text-white outline-none transition-all duration-300 ease-in-out hover:border-primary/60 focus:border-primary focus:ring-1 focus:ring-primary/20 focus:bg-black/60"
-          aria-label="Filter by genre"
-        >
-          <option value="" className="bg-black/60 text-white/70">Genres</option>
-          {(mediaType === "anime"
-            ? [["16", "Animation"], ...tvGenres.filter(([id]) => id !== "16")]
-            : genreOptions).map(([id, name]) => (
-            <option key={id} value={id} className="bg-black/70 text-white/80 hover:bg-primary/20">{name}</option>
-          ))}
-        </select>
-        <ChevronDown className="pointer-events-none absolute right-3 h-3.5 w-3.5 text-white/80 transition-colors duration-300" />
-      </label>
+  const activeGenres =
+    mediaType === "anime"
+      ? [["16", "Animation"], ...tvGenres.filter(([id]) => id !== "16")]
+      : genreOptions
 
-      <label className="relative flex items-center">
-        <span className="sr-only">Sort</span>
-        <SlidersHorizontal className="pointer-events-none absolute left-4 z-10 h-4 w-4 text-white" />
-        <select
-          value={selectedSort}
-          onChange={(event) => updateParam("sort", event.target.value)}
-          className="h-[38px] appearance-none rounded-full border border-white/20 bg-black/50 pl-10 pr-9 text-sm font-medium text-white outline-none transition-all duration-300 ease-in-out hover:border-primary/60 focus:border-primary focus:ring-1 focus:ring-primary/20 focus:bg-black/60"
-          aria-label="Sort content"
-        >
-          <option value="popular" className="bg-black/70 text-white/80 hover:bg-primary/20">Popular</option>
-          <option value="rating" className="bg-black/70 text-white/80 hover:bg-primary/20">Top Rated</option>
-          <option value="newest" className="bg-black/70 text-white/80 hover:bg-primary/20">Newest</option>
-        </select>
-        <ChevronDown className="pointer-events-none absolute right-3 h-3.5 w-3.5 text-white/80 transition-colors duration-300" />
-      </label>
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <CustomSelect
+        ariaLabel="Filter by genre"
+        variant="pill"
+        leadingIcon={<Filter className="h-4 w-4" />}
+        value={selectedGenre}
+        onChange={(val) => updateParam("genre", val)}
+        options={[
+          { value: "", label: "Genres" },
+          ...activeGenres.map(([id, name]) => ({ value: id, label: name })),
+        ]}
+      />
+
+      <CustomSelect
+        ariaLabel="Filter by year"
+        variant="pill"
+        leadingIcon={<Calendar className="h-4 w-4" />}
+        value={selectedYear}
+        onChange={(val) => updateParam("year", val)}
+        options={[
+          { value: "", label: "Year" },
+          ...yearOptions.map((yr) => ({ value: yr, label: yr })),
+        ]}
+      />
+
+      <CustomSelect
+        ariaLabel="Sort content"
+        variant="pill"
+        leadingIcon={<SlidersHorizontal className="h-4 w-4" />}
+        value={selectedSort}
+        onChange={(val) => updateParam("sort", val)}
+        options={[
+          { value: "popular", label: "Popular" },
+          { value: "rating", label: "Top Rated" },
+          { value: "newest", label: "Newest" },
+        ]}
+        menuClassName="right-0 left-auto"
+      />
     </div>
   )
 }

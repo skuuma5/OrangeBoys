@@ -11,6 +11,7 @@ import { EpisodeCarousel } from "@/components/episode-carousel"
 import { SeasonPicker } from "@/components/season-picker"
 import { EpisodeSortLink } from "@/components/episode-sort-link"
 import { EpisodeRatingsDialog } from "@/components/episode-ratings-dialog"
+import { CommentsSection } from "@/components/comments-section"
 
 export default async function SeriesDetailsPage({
   params,
@@ -44,10 +45,6 @@ export default async function SeriesDetailsPage({
         <img src={series.backdropUrl} alt="" className="absolute inset-0 h-full w-full object-cover object-center" />
         <div className="absolute inset-0 bg-gradient-to-r from-black via-black/75 to-black/15" />
         <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-black/25" />
-
-        <Link href="/series" className="absolute left-5 top-24 z-20 flex h-12 w-12 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur-md transition hover:bg-primary md:left-8 md:top-28" aria-label="Back to series">
-          <ArrowLeft className="h-6 w-6" />
-        </Link>
 
         <div className="absolute bottom-0 left-0 right-0 z-10 w-full px-5 pb-10 sm:px-8 md:px-12 lg:px-16 md:pb-14">
           <div className="grid items-end gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
@@ -150,6 +147,8 @@ export default async function SeriesDetailsPage({
           <VideoPlayer title={`${series.title} - S${activeSeason}:E${activeEpisode}`} embedUrl={playerUrl} sources={playerSources} history={{ tmdbId: params.id, type: "series", title: series.title, description: series.description, releaseDate: series.releaseDate, rating: Number(series.rating), backdropUrl: series.backdropUrl, posterUrl: series.posterUrl, season: activeSeason, episode: activeEpisode }} />
         </section>
       </div>
+
+      <CommentsSection tmdbId={params.id} contentType="series" />
 
       <ContentSection title="Similar Series" items={similarSeries} />
     </div>

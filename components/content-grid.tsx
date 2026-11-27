@@ -11,6 +11,7 @@ interface ContentGridProps {
   category?: string
   genre?: string
   sort?: string
+  year?: string
 }
 
 export function ContentGrid({
@@ -19,6 +20,7 @@ export function ContentGrid({
   category,
   genre,
   sort,
+  year,
 }: ContentGridProps) {
   const [contentList, setContentList] = React.useState<Content[]>(items)
   const [page, setPage] = React.useState(1)
@@ -33,7 +35,7 @@ export function ContentGrid({
     setPage(1)
     setHasMore(Boolean(mediaType || category) && items.length >= 10)
     setLoading(false)
-  }, [items, mediaType, category, genre, sort])
+  }, [items, mediaType, category, genre, sort, year])
 
   const loadMore = React.useCallback(async () => {
     if (loading || !hasMore || !isInfinite) return
@@ -48,6 +50,7 @@ export function ContentGrid({
       if (category) params.set("category", category)
       if (genre) params.set("genre", genre)
       if (sort) params.set("sort", sort)
+      if (year) params.set("year", year)
 
       const res = await fetch(`/api/catalog?${params.toString()}`)
       if (!res.ok) throw new Error("Failed to fetch")
@@ -72,7 +75,7 @@ export function ContentGrid({
     } finally {
       setLoading(false)
     }
-  }, [loading, hasMore, isInfinite, page, mediaType, category, genre, sort])
+  }, [loading, hasMore, isInfinite, page, mediaType, category, genre, sort, year])
 
   React.useEffect(() => {
     if (!hasMore || loading || !isInfinite) return

@@ -41,7 +41,7 @@ export function Footer() {
       <Link
         href="#top"
         aria-label="Back to top"
-        className="fixed bottom-24 right-4 z-[45] flex h-11 w-11 items-center justify-center rounded-full border border-primary/60 bg-zinc-950/90 text-primary shadow-lg backdrop-blur-md transition-all hover:bg-primary hover:text-white md:bottom-7 md:right-8"
+        className="fixed bottom-24 right-4 z-[55] flex h-11 w-11 items-center justify-center rounded-full border border-primary/60 bg-zinc-950/90 text-primary shadow-lg backdrop-blur-md transition-all hover:bg-primary hover:text-white md:bottom-7 md:right-8"
       >
         <ArrowUp className="h-5 w-5" />
       </Link>

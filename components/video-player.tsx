@@ -15,6 +15,10 @@ import {
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Slider } from "@/components/ui/slider"
+import { OrangePlayer } from "@/components/player/orange-player"
+import type { LiveMediaQuery, PlayerMediaMetadata } from "@/components/player/player-types"
+
+const ENABLE_ORANGEBOYS_PLAYER = true
 
 interface VideoPlayerProps {
   title: string
@@ -55,11 +59,56 @@ export function VideoPlayer({ title, onClose, embedUrl, fallbackEmbedUrls = [], 
   }, [providedSources, embedUrl, fallbackSources])
   const [sourceIndex, setSourceIndex] = React.useState(0)
   const [loadedSource, setLoadedSource] = React.useState<string | null>(null)
+  const canUseOrangePlayer = ENABLE_ORANGEBOYS_PLAYER && Boolean(history?.tmdbId)
+  const [useCustomPlayer, setUseCustomPlayer] = React.useState(canUseOrangePlayer)
+  const [enrichedMeta, setEnrichedMeta] = React.useState<Partial<PlayerMediaMetadata> | null>(null)
+  const liveQuery = React.useMemo<LiveMediaQuery | undefined>(() => {
+    if (!canUseOrangePlayer || !history?.tmdbId) return undefined
+    const isTv = history.type === "series" || history.type === "anime"
+    return {
+      type: isTv ? "tv" : "movie",
+      tmdbId: history.tmdbId,
+      season: isTv ? history.season ?? 1 : undefined,
+      episode: isTv ? history.episode ?? 1 : undefined,
+    }
+  }, [canUseOrangePlayer, history?.tmdbId, history?.type, history?.season, history?.episode])
 
   React.useEffect(() => {
     setSourceIndex(0)
     setLoadedSource(null)
-  }, [embedUrl, providedSources?.map((source) => source.url).join("|")])
+    setEnrichedMeta(null)
+    setUseCustomPlayer(canUseOrangePlayer)
+  }, [canUseOrangePlayer, embedUrl, providedSources?.map((source) => source.url).join("|")])
+
+  React.useEffect(() => {
+    if (!useCustomPlayer || !liveQuery) return
+    const controller = new AbortController()
+    const params = new URLSearchParams({
+      type: liveQuery.type,
+      tmdbId: liveQuery.tmdbId,
+    })
+    if (liveQuery.type === "tv") {
+      params.set("season", String(liveQuery.season ?? 1))
+      params.set("episode", String(liveQuery.episode ?? 1))
+    }
+    fetch(`/api/player/metadata?${params.toString()}`, { signal: controller.signal })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!data || controller.signal.aborted) return
+        setEnrichedMeta({
+          title: data.title,
+          overview: data.overview || undefined,
+          releaseYear: data.releaseYear || undefined,
+          rating: typeof data.rating === "number" ? data.rating : undefined,
+          logoUrl: data.logoUrl || undefined,
+          backdropUrl: data.backdropUrl || undefined,
+          episodeTitle: data.episodeTitle || undefined,
+          durationSeconds: data.durationSeconds || undefined,
+        })
+      })
+      .catch(() => {})
+    return () => controller.abort()
+  }, [useCustomPlayer, liveQuery])
 
   React.useEffect(() => {
     if (!embedUrl || !history) return
@@ -77,40 +126,76 @@ export function VideoPlayer({ title, onClose, embedUrl, fallbackEmbedUrls = [], 
   }
 
   if (embedUrl) {
+    const customMetadata: PlayerMediaMetadata = {
+      mediaType: history?.type === "series" || history?.type === "anime" ? "series" : "movie",
+      title: enrichedMeta?.title || history?.title || title,
+      overview: enrichedMeta?.overview ?? history?.description,
+      releaseYear: enrichedMeta?.releaseYear ?? history?.releaseDate?.slice(0, 4),
+      rating: enrichedMeta?.rating ?? history?.rating,
+      logoUrl: enrichedMeta?.logoUrl,
+      backdropUrl: enrichedMeta?.backdropUrl ?? history?.backdropUrl,
+      seasonNumber: history?.season,
+      episodeNumber: history?.episode,
+      episodeTitle: enrichedMeta?.episodeTitle,
+      durationSeconds: enrichedMeta?.durationSeconds ?? 5400,
+    }
+
     return (
       <div className="space-y-3">
-        <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-white/10 bg-black">
-          <iframe
-            key={sources[sourceIndex].url}
-            className="absolute inset-0 h-full w-full"
-            src={sources[sourceIndex].url}
-            title={title}
-            referrerPolicy="origin"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-            allowFullScreen
-            onLoad={() => setLoadedSource(sources[sourceIndex].url)}
-          />
-          {loadedSource !== sources[sourceIndex].url && (
-            <div className="absolute inset-0 flex items-center justify-center bg-black">
-              <div className="flex items-center gap-3 text-sm font-bold text-white/70">
-                <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/20 border-t-primary" />
-                Loading {sources[sourceIndex].name}...
+        {useCustomPlayer && liveQuery ? (
+          <OrangePlayer metadata={customMetadata} liveQuery={liveQuery} />
+        ) : (
+          <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-white/10 bg-black">
+            <iframe
+              key={sources[sourceIndex].url}
+              className="absolute inset-0 h-full w-full"
+              src={sources[sourceIndex].url}
+              title={title}
+              referrerPolicy="origin"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              allowFullScreen
+              onLoad={() => setLoadedSource(sources[sourceIndex].url)}
+            />
+            {loadedSource !== sources[sourceIndex].url && (
+              <div className="absolute inset-0 flex items-center justify-center bg-black">
+                <div className="flex items-center gap-3 text-sm font-bold text-white/70">
+                  <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/20 border-t-primary" />
+                  Loading {sources[sourceIndex].name}...
+                </div>
               </div>
-            </div>
-          )}
-        </div>
-        {sources.length > 1 && (
+            )}
+          </div>
+        )}
+        {(sources.length > 1 || canUseOrangePlayer) && (
           <div className="flex flex-wrap items-center gap-2">
             <span className="mr-1 text-xs font-semibold text-white/45">Player source</span>
+            {canUseOrangePlayer && (
+              <button
+                type="button"
+                onClick={() => setUseCustomPlayer(true)}
+                className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
+                  useCustomPlayer
+                    ? "bg-primary text-white"
+                    : "border border-white/10 bg-white/5 text-white/70 hover:text-white"
+                }`}
+              >
+                OrangeBoys
+              </button>
+            )}
             {sources.map((source, index) => (
               <button
                 key={source.url}
                 type="button"
                 onClick={() => {
+                  setUseCustomPlayer(false)
                   setLoadedSource(null)
                   setSourceIndex(index)
                 }}
-                className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${sourceIndex === index ? "bg-primary text-white" : "border border-white/10 bg-white/5 text-white/70 hover:text-white"}`}
+                className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
+                  !useCustomPlayer && sourceIndex === index
+                    ? "bg-primary text-white"
+                    : "border border-white/10 bg-white/5 text-white/70 hover:text-white"
+                }`}
               >
                 {source.name}
               </button>

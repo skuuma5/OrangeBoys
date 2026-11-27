@@ -7,8 +7,13 @@ import { SiteChrome } from "@/components/site-chrome"
 const inter = Inter({ subsets: ["latin"] })
 
 export const metadata: Metadata = {
-  title: "OrangeBoys — Premium Movies, Series & Anime Streaming",
+  title: "OrangeBoys",
   description: "Watch your favorite movies, series, and anime on OrangeBoys. A premium cinematic streaming experience.",
+  icons: {
+    icon: "/OrangeBoys-Logo-removebg.png",
+    shortcut: "/OrangeBoys-Logo-removebg.png",
+    apple: "/OrangeBoys-Logo-removebg.png",
+  },
 }
 
 export default function RootLayout({

@@ -1,28 +1,46 @@
-import { ContentGrid } from "@/components/content-grid"
+import type { Content } from "@/types"
 import { CatalogFilters } from "@/components/catalog-filters"
-import { getCatalogContent } from "@/lib/tmdb"
+import { CatalogHero } from "@/components/catalog-hero"
+import { ContentGrid } from "@/components/content-grid"
+import { UpcomingSection } from "@/components/upcoming-section"
+import {
+  getCatalogContent,
+  getComingSoonMovies,
+  getTMDBTitleLogo,
+  getUpcomingMovies,
+} from "@/lib/tmdb"
 
-export default async function MoviesPage({ searchParams }: { searchParams: { genre?: string; sort?: string } }) {
-  const movies = await getCatalogContent("movie", { genre: searchParams.genre, sort: searchParams.sort })
-  const featured = movies[0]
+export default async function MoviesPage({
+  searchParams,
+}: {
+  searchParams: { genre?: string; sort?: string; year?: string }
+}) {
+  const [movies, upcomingMovies] = await Promise.all([
+    getCatalogContent("movie", {
+      genre: searchParams.genre,
+      sort: searchParams.sort,
+      year: searchParams.year,
+    }),
+    getUpcomingMovies().catch((): Content[] => []),
+  ])
+
+  const upcomingIds = new Set<string>(upcomingMovies.map((item: Content) => item.id))
+  const [comingSoonMovies, heroItems] = await Promise.all([
+    getComingSoonMovies(upcomingIds).catch((): Content[] => []),
+    Promise.all(
+      movies.slice(0, 7).map(async (item: Content) => ({
+        ...item,
+        titleLogo: await getTMDBTitleLogo("movie", item.id),
+      }))
+    ),
+  ])
 
   return (
     <div className="min-h-screen pb-20">
-      {featured && (
-        <section className="relative flex h-[52svh] min-h-[420px] items-end overflow-hidden">
-          <img src={featured.backdropUrl} alt={featured.title} className="absolute inset-0 h-full w-full object-cover" />
-          <div className="absolute inset-0 bg-gradient-to-t from-black via-black/50 to-black/10" />
-          <div className="absolute inset-0 bg-gradient-to-r from-black/75 via-transparent to-transparent" />
-          <div className="relative z-10 w-full px-5 pb-10 sm:px-8 md:px-12 lg:px-16">
-            <p className="mb-3 text-xs font-black uppercase tracking-[0.35em] text-primary">OrangeBoys Movies</p>
-            <h1 className="text-5xl font-black tracking-tight md:text-7xl">Movies</h1>
-            <p className="mt-4 max-w-xl text-base text-white/70 md:text-lg">Blockbusters, classics, and trending releases in one place.</p>
-          </div>
-        </section>
-      )}
+      <CatalogHero title="Movies" items={heroItems} />
 
-      <div className="w-full px-5 pt-10 sm:px-8 md:px-12 lg:px-16">
-        <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+      <div className="w-full px-5 pt-4 sm:px-8 md:px-12 lg:px-16">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-wrap gap-2">
             <a href="/category/movie/popular" className="rounded-full border border-primary bg-primary px-5 py-2 text-sm font-bold text-white">Popular</a>
             <a href="/category/movie/trending" className="rounded-full border border-white/10 bg-white/5 px-5 py-2 text-sm font-bold text-white hover:border-primary/50">Trending</a>
@@ -32,11 +50,32 @@ export default async function MoviesPage({ searchParams }: { searchParams: { gen
             <CatalogFilters mediaType="movie" />
           </div>
         </div>
+      </div>
+
+      {upcomingMovies.length > 0 && (
+        <UpcomingSection
+          title="Upcoming"
+          items={upcomingMovies}
+          href="/category/movie/upcoming"
+          variant="upcoming"
+        />
+      )}
+
+      {comingSoonMovies.length > 0 && (
+        <UpcomingSection
+          title="Coming Soon"
+          items={comingSoonMovies}
+          variant="coming-soon"
+        />
+      )}
+
+      <div className="w-full px-5 pt-4 sm:px-8 md:px-12 lg:px-16">
         <ContentGrid
           items={movies}
           mediaType="movie"
           genre={searchParams.genre}
           sort={searchParams.sort}
+          year={searchParams.year}
         />
       </div>
     </div>

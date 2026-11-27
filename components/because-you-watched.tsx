@@ -3,7 +3,6 @@ import { authOptions } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
 import { getMovieRecommendations, getTVRecommendations } from "@/lib/tmdb"
 import { ContentSection } from "./content-section"
-import { ChevronDown } from "lucide-react"
 
 export async function BecauseYouWatched() {
   const session = await getServerSession(authOptions)
@@ -16,20 +15,23 @@ export async function BecauseYouWatched() {
   })
   if (!latest?.content?.tmdbId) return null
 
-  const items = latest.content.type === "series" || latest.content.type === "anime"
-    ? await getTVRecommendations(latest.content.tmdbId)
-    : await getMovieRecommendations(latest.content.tmdbId)
+  const items =
+    latest.content.type === "series" || latest.content.type === "anime"
+      ? await getTVRecommendations(latest.content.tmdbId).catch(() => [])
+      : await getMovieRecommendations(latest.content.tmdbId).catch(() => [])
 
   if (items.length === 0) return null
 
   return (
-    <div className="group/based">
+    <div className="space-y-1">
       <div className="w-full px-5 pt-5 sm:px-8 md:px-12 lg:px-16">
-        <button className="flex items-center gap-2 text-2xl font-bold text-white" type="button">
-          <span>Because you watched</span>
-          <span className="max-w-[260px] truncate text-2xl text-white">{latest.content.title}</span>
-          <ChevronDown className="h-5 w-5 text-gray-400 transition group-hover/based:rotate-180" />
-        </button>
+        <h2 className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xl font-bold tracking-tight text-white sm:text-2xl">
+          <span className="h-6 w-1.5 shrink-0 rounded-full bg-primary" />
+          <span className="shrink-0">Because you watched</span>
+          <span className="min-w-0 max-w-full truncate text-primary sm:max-w-[440px]">
+            {latest.content.title}
+          </span>
+        </h2>
       </div>
       <ContentSection title="" items={items.slice(0, 12)} />
     </div>

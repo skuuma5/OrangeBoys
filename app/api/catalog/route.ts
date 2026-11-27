@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getCatalogContent, getDiscoverContent } from "@/lib/tmdb"
 
+export const dynamic = "force-dynamic"
+
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url)
@@ -8,13 +10,14 @@ export async function GET(request: NextRequest) {
     const category = searchParams.get("category") || undefined
     const genre = searchParams.get("genre") || undefined
     const sort = searchParams.get("sort") || undefined
+    const year = searchParams.get("year") || undefined
     const page = parseInt(searchParams.get("page") || "1", 10)
 
     let items = []
     if (category) {
       items = await getDiscoverContent(mediaType, category, page)
     } else {
-      items = await getCatalogContent(mediaType, { genre, sort, page })
+      items = await getCatalogContent(mediaType, { genre, sort, year, page })
     }
 
     return NextResponse.json({

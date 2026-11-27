@@ -1,0 +1,65 @@
+import { NextRequest, NextResponse } from "next/server";
+import { ZodError } from "zod";
+import { aggregateSources } from "@/lib/player/engine/aggregator";
+import {
+  ConcurrencyLimitError,
+  ConcurrencyLimiter,
+  SlidingWindowRateLimiter,
+  getClientKey,
+} from "@/lib/player/security/rate-limit";
+import { parseMediaQuery } from "@/lib/player/security/url-validator";
+import { logPlayerWarning } from "@/lib/player/utils/errors";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+// Instance-local, best-effort protection on Vercel serverless.
+const rateLimiter = new SlidingWindowRateLimiter(30, 60_000);
+const concurrencyLimiter = new ConcurrencyLimiter(10);
+
+export async function GET(request: NextRequest) {
+  const clientKey = getClientKey(request.headers, "sources");
+  const rate = rateLimiter.consume(clientKey);
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { error: "Too many requests" },
+      {
+        status: 429,
+        headers: {
+          "Retry-After": String(Math.ceil(rate.retryAfterMs / 1000)),
+        },
+      }
+    );
+  }
+
+  let query;
+  try {
+    query = parseMediaQuery(new URL(request.url).searchParams);
+  } catch (err) {
+    const message =
+      err instanceof ZodError ? err.issues[0]?.message ?? "Invalid query" : "Invalid query";
+    return NextResponse.json({ error: message }, { status: 400 });
+  }
+
+  try {
+    const result = await concurrencyLimiter.run(() => aggregateSources(query));
+    return NextResponse.json(result, {
+      status: 200,
+      headers: {
+        "Cache-Control": "no-store",
+      },
+    });
+  } catch (err) {
+    if (err instanceof ConcurrencyLimitError) {
+      return NextResponse.json(
+        { error: "Service busy, please retry shortly" },
+        { status: 503 }
+      );
+    }
+    logPlayerWarning("api:sources", err);
+    return NextResponse.json(
+      { error: "Failed to aggregate sources" },
+      { status: 500 }
+    );
+  }
+}

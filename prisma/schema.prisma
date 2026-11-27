@@ -44,8 +44,10 @@ model User {
   role          String        @default("USER")
   accounts      Account[]
   sessions      Session[]
-  watchlist     Content[] @relation("UserWatchlist")
+  watchlist     Content[]     @relation("UserWatchlist")
   history       History[]
+  comments      Comment[]
+  commentLikes  CommentLike[]
 }
 
 model Content {
@@ -138,4 +140,34 @@ model PasswordResetToken {
   createdAt DateTime @default(now())
 
   @@index([email])
+}
+
+model Comment {
+  id          String        @id @default(cuid())
+  tmdbId      String
+  contentType String
+  text        String
+  userId      String
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  likes       CommentLike[]
+  // Self-referential replies
+  parentId    String?
+  parent      Comment?      @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies     Comment[]     @relation("CommentReplies")
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([tmdbId, contentType, createdAt])
+  @@index([parentId])
+}
+
+model CommentLike {
+  id        String   @id @default(cuid())
+  commentId String
+  userId    String
+  comment   Comment  @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([commentId, userId])
 }
