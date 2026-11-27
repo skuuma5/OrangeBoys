@@ -164,7 +164,6 @@ export default function WatchlistCoverflow({ slides }: WatchlistCoverflowProps) 
                     boxShadow: isFocus
                       ? '0 32px 64px rgba(0,0,0,0.55), 0 12px 24px rgba(0,0,0,0.3)'
                       : '0 14px 32px rgba(0,0,0,0.35), 0 4px 10px rgba(0,0,0,0.2)',
-                    ring: '1px solid rgba(255,255,255,0.08)',
                   }}
                   animate={{
                     y: [0, -10, 0, 8, 0],
