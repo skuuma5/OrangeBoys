@@ -13,7 +13,7 @@
     --popover: 0 0% 3%;
     --popover-foreground: 0 0% 98%;
 
-    --primary: 25 100% 50%;
+    --primary: 20 83% 58%;
     --primary-foreground: 0 0% 100%;
 
     --secondary: 0 0% 9%;
@@ -30,7 +30,7 @@
 
     --border: 0 0% 15%;
     --input: 0 0% 15%;
-    --ring: 25 100% 50%;
+    --ring: 20 83% 58%;
 
     --radius: 0.5rem;
   }
@@ -52,7 +52,7 @@
   }
 
   ::selection {
-    background: rgba(255, 106, 0, 0.35);
+    background: rgba(237, 119, 60, 0.35);
     color: white;
   }
 }
@@ -65,7 +65,7 @@
 }
 
 .orange-glow {
-  box-shadow: 0 0 20px rgba(255, 106, 0, 0.3);
+  box-shadow: 0 0 20px rgba(237, 119, 60, 0.3);
 }
 
 .hide-scrollbar::-webkit-scrollbar {

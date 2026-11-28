@@ -7,7 +7,7 @@ export const siteConfig = {
     secondaryText: "Boys",
   },
   theme: {
-    primary: "#FF6A00",
+    primary: "#ED773C",
     background: "#000000",
   },
   links: {

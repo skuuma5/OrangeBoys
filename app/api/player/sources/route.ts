@@ -9,6 +9,35 @@ import {
 } from "@/lib/player/security/rate-limit";
 import { parseMediaQuery } from "@/lib/player/security/url-validator";
 import { logPlayerWarning } from "@/lib/player/utils/errors";
+import type { AggregationResponse, ValidatedSource } from "@/lib/player/types";
+
+/** Hosts whose HLS streams must be proxied through /api/player/proxy to bypass CORS/bot-checks */
+const PROXY_HOSTS = new Set(["vixsrc.to", "vixsrc.me", "www.vixsrc.to"]);
+
+function shouldProxy(url: string): boolean {
+  try {
+    return PROXY_HOSTS.has(new URL(url).hostname.toLowerCase());
+  } catch {
+    return false;
+  }
+}
+
+function proxySourceUrl(rawUrl: string, origin: string): string {
+  return `${origin}/api/player/proxy?url=${encodeURIComponent(rawUrl)}`;
+}
+
+function rewriteSourcesForBrowser(
+  result: AggregationResponse,
+  origin: string
+): AggregationResponse {
+  return {
+    ...result,
+    sources: result.sources.map((s: ValidatedSource) => {
+      if (!s.playable || !shouldProxy(s.url)) return s;
+      return { ...s, url: proxySourceUrl(s.url, origin) };
+    }),
+  };
+}
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -43,7 +72,9 @@ export async function GET(request: NextRequest) {
 
   try {
     const result = await concurrencyLimiter.run(() => aggregateSources(query));
-    return NextResponse.json(result, {
+    const origin = new URL(request.url).origin;
+    const browserResult = rewriteSourcesForBrowser(result, origin);
+    return NextResponse.json(browserResult, {
       status: 200,
       headers: {
         "Cache-Control": "no-store",

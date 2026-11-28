@@ -65,6 +65,29 @@ export function OrangePlayer({
   const containerRef = React.useRef<HTMLDivElement>(null);
   const hideTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // ── Responsive player width ──────────────────────────────────────────────
+  // Use the actual rendered container width (not the viewport) so an embedded
+  // small player on a large screen still gets compact controls.
+  const [playerWidth, setPlayerWidth] = React.useState<number>(9999);
+  React.useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    // Seed immediately so first render is correct
+    setPlayerWidth(el.getBoundingClientRect().width);
+    const ro = new ResizeObserver((entries) => {
+      const w = entries[0]?.contentRect.width ?? 0;
+      if (w > 0) setPlayerWidth(w);
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  // Narrow  < 480 px  → icon-only seek, no PiP, tight gaps
+  // Medium  480–639   → show seek labels, still no PiP
+  // Wide   ≥ 640 px  → full layout, PiP visible
+  const isNarrow = playerWidth < 480;
+  const isWide   = playerWidth >= 640;
+  // ────────────────────────────────────────────────────────────────────────
+
   const live = useHlsPlayback(activeLiveQuery);
 
   const [activeSeason, setActiveSeason] = React.useState(
@@ -868,10 +891,13 @@ export function OrangePlayer({
 
       {/* Bottom Controls Bar */}
       <div
-        className={`absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/95 via-black/70 to-transparent px-3 pb-3 pt-10 transition-opacity duration-300 sm:px-5 sm:pb-4 ${
+        className={`absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/95 via-black/70 to-transparent pt-10 transition-opacity duration-300 ${
+          isNarrow ? "px-2 pb-2" : "px-3 pb-3 sm:px-5 sm:pb-4"
+        } ${
           showChrome ? "opacity-100" : "pointer-events-none opacity-0"
         }`}
         onClick={(e) => e.stopPropagation()}
+        style={isFullscreen ? { paddingBottom: "env(safe-area-inset-bottom, 12px)" } : undefined}
       >
         {/* Separate Timeline Hover / Scrub Subtitle Preview */}
         {timelinePreviewSubtitleText && activeSubtitle && (
@@ -900,12 +926,13 @@ export function OrangePlayer({
           onHoverTimeChange={setHoverTime}
         />
 
-        <div className="mt-1.5 flex items-center justify-between gap-2">
+        <div className={`mt-1.5 flex items-center justify-between ${isNarrow ? "gap-0.5" : "gap-2"}`}>
           {/* Left Controls */}
-          <div className="flex items-center gap-1 sm:gap-2">
+          <div className={`flex items-center ${isNarrow ? "gap-0.5" : "gap-1 sm:gap-2"}`}>
             <ControlButton
               label={isPlaying ? "Pause" : "Play"}
               onClick={togglePlay}
+              narrow={isNarrow}
             >
               {isPlaying ? (
                 <Pause className="h-5 w-5 fill-current" />
@@ -914,36 +941,50 @@ export function OrangePlayer({
               )}
             </ControlButton>
 
+            {/* Seek back — icon-only on narrow, label on wider */}
             <button
               type="button"
               aria-label={`Seek back ${seekSeconds} seconds`}
               title={`Seek back ${seekSeconds}s`}
               onClick={() => seekBy(-seekSeconds)}
-              className="flex h-9 items-center gap-1 rounded-full px-2 text-white/85 transition hover:bg-white/10 hover:text-white active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 sm:h-10 sm:px-2.5"
+              className={`flex items-center gap-1 rounded-full text-white/85 transition hover:bg-white/10 hover:text-white active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 ${
+                isNarrow
+                  ? "h-9 w-9 justify-center px-0"
+                  : "h-9 px-2 sm:h-10 sm:px-2.5"
+              }`}
             >
-              <RotateCcw className="h-4 w-4 sm:h-[18px] sm:w-[18px]" />
-              <span className="text-[11px] font-semibold tabular-nums">
-                {seekSeconds}
-              </span>
+              <RotateCcw className={`${isNarrow ? "h-4 w-4" : "h-4 w-4 sm:h-[18px] sm:w-[18px]"}`} />
+              {!isNarrow && (
+                <span className="text-[11px] font-semibold tabular-nums">
+                  {seekSeconds}
+                </span>
+              )}
             </button>
 
+            {/* Seek forward — icon-only on narrow, label on wider */}
             <button
               type="button"
               aria-label={`Seek forward ${seekSeconds} seconds`}
               title={`Seek forward ${seekSeconds}s`}
               onClick={() => seekBy(seekSeconds)}
-              className="flex h-9 items-center gap-1 rounded-full px-2 text-white/85 transition hover:bg-white/10 hover:text-white active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 sm:h-10 sm:px-2.5"
+              className={`flex items-center gap-1 rounded-full text-white/85 transition hover:bg-white/10 hover:text-white active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 ${
+                isNarrow
+                  ? "h-9 w-9 justify-center px-0"
+                  : "h-9 px-2 sm:h-10 sm:px-2.5"
+              }`}
             >
-              <RotateCw className="h-4 w-4 sm:h-[18px] sm:w-[18px]" />
-              <span className="text-[11px] font-semibold tabular-nums">
-                {seekSeconds}
-              </span>
+              <RotateCw className={`${isNarrow ? "h-4 w-4" : "h-4 w-4 sm:h-[18px] sm:w-[18px]"}`} />
+              {!isNarrow && (
+                <span className="text-[11px] font-semibold tabular-nums">
+                  {seekSeconds}
+                </span>
+              )}
             </button>
 
-            {/* Volume */}
+            {/* Volume — hide slider expand on narrow to save space */}
             <div
               className="flex items-center"
-              onMouseEnter={() => setIsVolumeOpen(true)}
+              onMouseEnter={() => !isNarrow && setIsVolumeOpen(true)}
               onMouseLeave={() => setIsVolumeOpen(false)}
               onBlur={(e) => {
                 if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
@@ -954,6 +995,7 @@ export function OrangePlayer({
               <ControlButton
                 label={isMuted || volume === 0 ? "Unmute" : "Mute"}
                 onClick={handleToggleMute}
+                narrow={isNarrow}
               >
                 {isMuted || volume === 0 ? (
                   <VolumeX className="h-4 w-4 sm:h-5 sm:w-5" />
@@ -961,35 +1003,40 @@ export function OrangePlayer({
                   <Volume2 className="h-4 w-4 sm:h-5 sm:w-5" />
                 )}
               </ControlButton>
-              <div
-                className={`flex items-center overflow-hidden transition-all duration-200 ${
-                  isVolumeOpen ? "ml-1.5 w-16 opacity-100 sm:w-20" : "w-0 opacity-0"
-                }`}
-              >
-                <input
-                  aria-label="Volume"
-                  type="range"
-                  min={0}
-                  max={100}
-                  value={isMuted ? 0 : volume}
-                  onChange={(e) => handleVolumeChange(Number(e.target.value))}
-                  className="h-1 w-full cursor-pointer accent-white"
-                />
-              </div>
+              {/* Slider only on wider players */}
+              {!isNarrow && (
+                <div
+                  className={`flex items-center overflow-hidden transition-all duration-200 ${
+                    isVolumeOpen ? "ml-1.5 w-16 opacity-100 sm:w-20" : "w-0 opacity-0"
+                  }`}
+                >
+                  <input
+                    aria-label="Volume"
+                    type="range"
+                    min={0}
+                    max={100}
+                    value={isMuted ? 0 : volume}
+                    onChange={(e) => handleVolumeChange(Number(e.target.value))}
+                    className="h-1 w-full cursor-pointer accent-white"
+                  />
+                </div>
+              )}
             </div>
 
-            {/* Time display */}
-            <span className="ml-1 text-xs font-medium tabular-nums text-white/80 sm:text-sm">
-              {formatPlaybackTime(currentTime)}
-              <span className="text-white/40">
-                {" "}
-                / {formatPlaybackTime(activeDuration)}
+            {/* Time display — shorter format on narrow */}
+            {!isNarrow && (
+              <span className="ml-1 text-xs font-medium tabular-nums text-white/80 sm:text-sm">
+                {formatPlaybackTime(currentTime)}
+                <span className="text-white/40">
+                  {" "}
+                  / {formatPlaybackTime(activeDuration)}
+                </span>
               </span>
-            </span>
+            )}
           </div>
 
           {/* Right Controls */}
-          <div className="flex items-center gap-0.5 sm:gap-1.5">
+          <div className={`flex items-center ${isNarrow ? "gap-0" : "gap-0.5 sm:gap-1.5"}`}>
             {metadata.mediaType === "series" &&
               (effectiveSeasons.length > 0 || isLiveMode) && (
               <ControlButton
@@ -1000,20 +1047,24 @@ export function OrangePlayer({
                     prev === "episodes" ? "none" : "episodes"
                   )
                 }
+                narrow={isNarrow}
               >
                 <ListVideo className="h-4 w-4 sm:h-5 sm:w-5" />
               </ControlButton>
             )}
 
-            <ControlButton
-              label="Sources and servers"
-              active={activeMenu === "sources"}
-              onClick={() =>
-                setActiveMenu((prev) => (prev === "sources" ? "none" : "sources"))
-              }
-            >
-              <Cloud className="h-4 w-4 sm:h-5 sm:w-5" />
-            </ControlButton>
+            {/* Sources — hide on narrowest screens to free space */}
+            {!isNarrow && (
+              <ControlButton
+                label="Sources and servers"
+                active={activeMenu === "sources"}
+                onClick={() =>
+                  setActiveMenu((prev) => (prev === "sources" ? "none" : "sources"))
+                }
+              >
+                <Cloud className="h-4 w-4 sm:h-5 sm:w-5" />
+              </ControlButton>
+            )}
 
             <ControlButton
               label="Subtitles and audio"
@@ -1023,6 +1074,7 @@ export function OrangePlayer({
                   prev === "subtitles" ? "none" : "subtitles"
                 )
               }
+              narrow={isNarrow}
             >
               <Subtitles className="h-4 w-4 sm:h-5 sm:w-5" />
             </ControlButton>
@@ -1035,21 +1087,27 @@ export function OrangePlayer({
                   prev === "settings" ? "none" : "settings"
                 )
               }
+              narrow={isNarrow}
             >
               <Settings className="h-4 w-4 sm:h-5 sm:w-5" />
             </ControlButton>
 
-            <ControlButton
-              label="Picture-in-Picture (Mock)"
-              active={isPipMock}
-              onClick={() => setIsPipMock((prev) => !prev)}
-            >
-              <PictureInPicture2 className="h-4 w-4 sm:h-5 sm:w-5" />
-            </ControlButton>
+            {/* PiP — hidden on narrow players, visible when enough space */}
+            {isWide && (
+              <ControlButton
+                label="Picture-in-Picture (Mock)"
+                active={isPipMock}
+                onClick={() => setIsPipMock((prev) => !prev)}
+              >
+                <PictureInPicture2 className="h-4 w-4 sm:h-5 sm:w-5" />
+              </ControlButton>
+            )}
 
+            {/* Fullscreen — ALWAYS visible, never hidden */}
             <ControlButton
               label={isFullscreen ? "Exit fullscreen" : "Fullscreen"}
               onClick={toggleFullscreen}
+              narrow={isNarrow}
             >
               {isFullscreen ? (
                 <Minimize className="h-4 w-4 sm:h-5 sm:w-5" />
@@ -1069,11 +1127,14 @@ function ControlButton({
   active = false,
   onClick,
   children,
+  narrow = false,
 }: {
   label: string;
   active?: boolean;
   onClick: () => void;
   children: React.ReactNode;
+  /** When true, use a square touch-friendly size optimised for narrow players */
+  narrow?: boolean;
 }) {
   return (
     <button
@@ -1081,7 +1142,9 @@ function ControlButton({
       aria-label={label}
       title={label}
       onClick={onClick}
-      className={`flex h-8 w-8 items-center justify-center rounded-lg transition focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 sm:h-9 sm:w-9 ${
+      className={`flex items-center justify-center rounded-lg transition focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 ${
+        narrow ? "h-9 w-9" : "h-8 w-8 sm:h-9 sm:w-9"
+      } ${
         active
           ? "bg-white/20 text-white"
           : "text-white/80 hover:bg-white/10 hover:text-white"

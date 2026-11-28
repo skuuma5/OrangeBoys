@@ -249,7 +249,7 @@ export function VideoPlayer({ title, onClose, embedUrl, fallbackEmbedUrls = [], 
           <div className="px-2">
             <div className="relative h-1 w-full bg-white/20 rounded-full overflow-hidden group/progress cursor-pointer">
               <div
-                className="absolute top-0 left-0 h-full bg-primary shadow-[0_0_10px_rgba(255,106,0,0.8)]"
+                className="absolute top-0 left-0 h-full bg-primary shadow-[0_0_10px_rgba(237,119,60,0.8)]"
                 style={{ width: `${progress}%` }}
               />
             </div>
