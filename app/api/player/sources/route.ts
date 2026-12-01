@@ -2,6 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { ZodError } from "zod";
 import { aggregateSources } from "@/lib/player/engine/aggregator";
 import {
+  RemoteBackendError,
+  fetchSourcesFromRemoteBackend,
+  getRemoteBackendConfig,
+} from "@/lib/player/engine/remote-backend";
+import {
   ConcurrencyLimitError,
   ConcurrencyLimiter,
   SlidingWindowRateLimiter,
@@ -41,6 +46,7 @@ function rewriteSourcesForBrowser(
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 // Instance-local, best-effort protection on Vercel serverless.
 const rateLimiter = new SlidingWindowRateLimiter(30, 60_000);
@@ -71,7 +77,12 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const result = await concurrencyLimiter.run(() => aggregateSources(query));
+    const remoteConfig = getRemoteBackendConfig();
+    const result = await concurrencyLimiter.run(() =>
+      remoteConfig.enabled
+        ? fetchSourcesFromRemoteBackend(query, remoteConfig)
+        : aggregateSources(query)
+    );
     const origin = new URL(request.url).origin;
     const browserResult = rewriteSourcesForBrowser(result, origin);
     return NextResponse.json(browserResult, {
@@ -85,6 +96,13 @@ export async function GET(request: NextRequest) {
       return NextResponse.json(
         { error: "Service busy, please retry shortly" },
         { status: 503 }
+      );
+    }
+    if (err instanceof RemoteBackendError) {
+      logPlayerWarning("api:sources:remote", err);
+      return NextResponse.json(
+        { error: err.message },
+        { status: err.status }
       );
     }
     logPlayerWarning("api:sources", err);

@@ -8,6 +8,8 @@
     "postinstall": "prisma generate",
     "start": "next start",
     "lint": "next lint",
+    "player-backend:build": "tsc -p player-backend/tsconfig.json",
+    "player-backend:start": "node dist-player-backend/player-backend/server.js",
     "db:migrate": "prisma migrate deploy",
     "db:setup": "prisma generate && prisma db push && prisma db seed",
     "db:reset": "prisma db push --force-reset && prisma db seed"
