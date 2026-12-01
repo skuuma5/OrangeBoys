@@ -43,7 +43,7 @@ export function CatalogHero({ title, items }: CatalogHeroProps) {
   }
 
   return (
-    <section className="relative flex h-[88svh] min-h-[640px] w-full flex-col justify-end overflow-hidden sm:h-[90svh] lg:h-[92svh]">
+    <section className="relative flex h-[90svh] min-h-[640px] w-full flex-col justify-end overflow-hidden sm:h-[92svh] lg:h-[94svh]">
       <AmbientBackdrop items={slides} activeIndex={activeIndex} fadeBottom />
 
       {/* Backdrop Image */}
@@ -54,9 +54,9 @@ export function CatalogHero({ title, items }: CatalogHeroProps) {
           alt={activeContent.title}
           className="h-full w-full object-cover object-center transition-opacity duration-700"
         />
-        <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(5,5,5,.86)_0%,rgba(5,5,5,.65)_32%,rgba(5,5,5,.32)_55%,transparent_100%)]" />
-        <div className="absolute inset-x-0 bottom-0 h-[55%] bg-gradient-to-t from-black via-black/75 to-transparent" />
-        <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/50 to-transparent" />
+        <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(5,5,5,.72)_0%,rgba(5,5,5,.40)_34%,rgba(5,5,5,.12)_60%,transparent_100%)]" />
+        <div className="absolute inset-x-0 bottom-0 h-[42%] bg-gradient-to-t from-[#050505] via-[#050505]/65 to-transparent" />
+        <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/30 to-transparent" />
       </div>
 
       {/* Centered Featured Logo / Metadata + Bottom Category Title */}

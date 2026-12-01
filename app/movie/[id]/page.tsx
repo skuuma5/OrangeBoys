@@ -22,11 +22,11 @@ export default async function MovieDetailsPage({ params }: { params: { id: strin
   return (
     <div className="min-h-screen bg-black text-white">
       {/* Cinematic hero inspired by the Cinejoy detail layout */}
-      <section className="relative h-[72vh] min-h-[620px] w-full overflow-hidden">
+      <section className="relative h-[88svh] min-h-[640px] w-full overflow-hidden sm:h-[90svh] lg:h-[92svh]">
         <img src={movie.backdropUrl} alt="" className="absolute inset-0 h-full w-full object-cover object-center" />
-        <div className="absolute inset-0 bg-gradient-to-r from-black via-black/70 to-black/20" />
-        <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-black/25" />
-        <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-black/80 to-transparent" />
+        <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(0,0,0,0.72)_0%,rgba(0,0,0,0.38)_36%,rgba(0,0,0,0.08)_65%,transparent_100%)]" />
+        <div className="absolute inset-0 bg-[linear-gradient(to_top,rgba(0,0,0,1)_0%,rgba(0,0,0,0.65)_22%,transparent_55%)]" />
+        <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/30 to-transparent" />
 
         <div className="absolute bottom-0 left-0 right-0 z-10 w-full px-5 pb-10 sm:px-8 md:px-12 lg:px-16 md:pb-14">
           <div className="grid items-end gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">

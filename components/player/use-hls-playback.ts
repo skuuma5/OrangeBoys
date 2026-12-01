@@ -36,6 +36,8 @@ export interface UseHlsPlaybackResult {
   videoRef: React.RefObject<HTMLVideoElement>;
   status: LivePlaybackStatus;
   errorMessage: string | null;
+  activeSourceFormat?: "hls" | "mp4" | "unknown";
+  activeSourceSupportsCors: boolean;
   autoplayMutedNotice: boolean;
   clearAutoplayMutedNotice: () => void;
   sources: MockSourceOption[];
@@ -98,7 +100,7 @@ function mapExternalSubtitles(tracks: SubtitleTrack[]): MockSubtitleOption[] {
       id: `ext-${t.language}-${idx}`,
       language: t.language,
       label,
-      format: "VTT",
+      format: t.format === "srt" ? "SRT" : "VTT",
       dir: isRtlLanguage(t.language, label) ? "rtl" : "ltr",
       sampleText: label,
       sourceUrl: t.url,
@@ -201,9 +203,13 @@ export function useHlsPlayback(
         if (playableList.length === 0) {
           setRawSources(data.sources);
           setStatus("error");
-          setErrorMessage(
+          const detail =
             data.sources[0]?.validationNote ||
-              "No playable streams found for this title."
+            data.providerErrors?.[0]?.error;
+          setErrorMessage(
+            detail
+              ? `No playable streams found for this title (${detail}).`
+              : "No playable streams found for this title."
           );
           return;
         }
@@ -231,6 +237,19 @@ export function useHlsPlayback(
     () => rawSources.find((s) => s.id === selectedSourceId) ?? null,
     [rawSources, selectedSourceId]
   );
+
+  const fallbackRef = React.useRef<(reason: string) => void>(() => {});
+  fallbackRef.current = (reason: string) => {
+    const nextPlayable = rawSources.find(
+      (s) => s.playable && !attemptedSourceIdsRef.current.has(s.id)
+    );
+    if (nextPlayable) {
+      setSelectedSourceId(nextPlayable.id);
+    } else {
+      setStatus("error");
+      setErrorMessage(reason);
+    }
+  };
 
   // 2. Attach active source to <video> via hls.js or native HLS / MP4, and attempt autoplay
   React.useEffect(() => {
@@ -462,8 +481,7 @@ export function useHlsPlayback(
       updateSeekable();
     };
     const onError = () => {
-      setStatus("error");
-      setErrorMessage("The browser could not play this media source.");
+      fallbackRef.current("The browser could not play this media source.");
     };
 
     video.addEventListener("play", onPlay);
@@ -649,6 +667,8 @@ export function useHlsPlayback(
     videoRef,
     status,
     errorMessage,
+    activeSourceFormat: activeSource?.format,
+    activeSourceSupportsCors: Boolean(activeSource?.directPlaybackSupported),
     autoplayMutedNotice,
     clearAutoplayMutedNotice: () => setAutoplayMutedNotice(false),
     sources: mappedSources,

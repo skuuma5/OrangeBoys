@@ -45,6 +45,8 @@ interface OrangePlayerProps {
   metadata: PlayerMediaMetadata;
   initialTimeSeconds?: number;
   liveQuery?: LiveMediaQuery;
+  onSwitchToExternalServer?: () => void;
+  externalServerLabel?: string;
 }
 
 const NEXT_EPISODE_COUNTDOWN_SEC = 5;
@@ -53,6 +55,8 @@ export function OrangePlayer({
   metadata,
   initialTimeSeconds = 742,
   liveQuery,
+  onSwitchToExternalServer,
+  externalServerLabel,
 }: OrangePlayerProps) {
   const [activeLiveQuery, setActiveLiveQuery] = React.useState<
     LiveMediaQuery | undefined
@@ -690,7 +694,11 @@ export function OrangePlayer({
           <video
             ref={live.videoRef}
             playsInline
-            crossOrigin="anonymous"
+            crossOrigin={
+              live.activeSourceFormat === "mp4" && !live.activeSourceSupportsCors
+                ? undefined
+                : "anonymous"
+            }
             className="h-full w-full bg-black object-contain"
           />
         ) : (
@@ -770,14 +778,14 @@ export function OrangePlayer({
       {/* Error & Retry Overlay */}
       {showLiveError && (
         <div
-          className="absolute inset-0 z-25 flex flex-col items-center justify-center bg-black/85 px-6 text-center backdrop-blur-sm"
+          className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-black/85 px-6 text-center backdrop-blur-sm"
           onClick={(e) => e.stopPropagation()}
         >
           <AlertCircle className="h-9 w-9 text-white/75" />
           <p className="mt-3 max-w-md text-sm font-medium text-white">
             {live.errorMessage || "Unable to play this stream."}
           </p>
-          <div className="mt-4 flex items-center gap-2.5">
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
             <button
               type="button"
               onClick={live.retry}
@@ -794,31 +802,48 @@ export function OrangePlayer({
                 Switch Source
               </button>
             )}
+            {onSwitchToExternalServer && (
+              <button
+                type="button"
+                onClick={onSwitchToExternalServer}
+                className="rounded-lg border border-white/20 bg-white/10 px-4 py-2 text-xs font-medium text-white transition hover:bg-white/20"
+              >
+                Use {externalServerLabel || "Server 1"}
+              </button>
+            )}
           </div>
         </div>
       )}
 
-      {/* Top Bar: Netflix-Style Title (Center) — no branding inside the player */}
-      <div
-        className={`pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-center px-4 pt-3.5 transition-opacity duration-300 sm:px-6 sm:pt-4 ${
-          showChrome ? "opacity-100" : "opacity-0"
-        }`}
-      >
-        <div className="flex max-w-md flex-col items-center text-center">
-          <p className="w-full truncate text-xs font-semibold tracking-wide text-white/90 sm:text-sm drop-shadow">
-            {metadata.title}
-          </p>
-          {topSubtitleText && (
-            <p className="w-full truncate text-[11px] font-normal text-white/60">
-              {topSubtitleText}
+      {/* Top Bar: Netflix-Style Title (Center) — hidden on narrow/mobile screens for clean playback */}
+      {isWide && (
+        <div
+          className={`pointer-events-none absolute inset-x-0 top-0 z-20 hidden items-start justify-center px-4 pt-3.5 transition-opacity duration-300 sm:flex sm:px-6 sm:pt-4 ${
+            showChrome ? "opacity-100" : "opacity-0"
+          }`}
+        >
+          <div className="flex max-w-md flex-col items-center text-center">
+            <p className="w-full truncate text-xs font-semibold tracking-wide text-white/90 sm:text-sm drop-shadow">
+              {metadata.title}
             </p>
-          )}
+            {topSubtitleText && (
+              <p className="w-full truncate text-[11px] font-normal text-white/60">
+                {topSubtitleText}
+              </p>
+            )}
+          </div>
         </div>
-      </div>
+      )}
 
-      {/* Left-Aligned Pause Overlay */}
+      {/* Left-Aligned Pause Overlay — hidden on narrow/mobile screens */}
       <PlayerPauseOverlay
-        visible={!isPlaying && !showNextEpisodeOverlay && !showLiveLoading && !showLiveError}
+        visible={
+          !isPlaying &&
+          !showNextEpisodeOverlay &&
+          !showLiveLoading &&
+          !showLiveError &&
+          isWide
+        }
         metadata={effectiveMetadata}
         onResume={togglePlay}
       />

@@ -20,10 +20,10 @@ export default async function ProviderPage({ params, searchParams }: { params: {
   return (
     <div className="min-h-screen pb-20">
       {featured && (
-        <section className="relative flex h-[48svh] min-h-[380px] items-end overflow-hidden">
-          <img src={featured.backdropUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
-          <div className="absolute inset-0 bg-gradient-to-t from-black via-black/55 to-black/20" />
-          <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-transparent to-transparent" />
+        <section className="relative flex h-[68svh] min-h-[480px] items-end overflow-hidden lg:h-[75svh]">
+          <img src={featured.backdropUrl} alt="" className="absolute inset-0 h-full w-full object-cover object-center" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#050505] via-[#050505]/45 to-black/20" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#050505]/60 via-transparent to-transparent" />
           <div className="relative z-10 w-full px-5 pb-10 sm:px-8 md:px-12 lg:px-16">
             <p className="mb-3 text-xs font-black uppercase tracking-[0.35em] text-primary">Available on</p>
             <h1 className="text-4xl font-black tracking-tight md:text-6xl">{providerName}</h1>

@@ -35,9 +35,9 @@ export default async function CategoryPage({
   return (
     <div className="min-h-screen pb-20">
       {featured && (
-        <section className="relative flex h-[48svh] min-h-[380px] items-end overflow-hidden">
-          <img src={featured.backdropUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
-          <div className="absolute inset-0 bg-gradient-to-t from-black via-black/55 to-black/20" />
+        <section className="relative flex h-[68svh] min-h-[480px] items-end overflow-hidden lg:h-[75svh]">
+          <img src={featured.backdropUrl} alt="" className="absolute inset-0 h-full w-full object-cover object-center" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#050505] via-[#050505]/45 to-black/20" />
           <div className="relative z-10 w-full px-5 pb-10 sm:px-8 md:px-12 lg:px-16">
             <h1 className="text-4xl font-black tracking-tight md:text-6xl">{label}</h1>
           </div>

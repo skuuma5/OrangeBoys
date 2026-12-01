@@ -1,10 +1,11 @@
+import { vidlinkProvider } from "../providers/vidlink";
 import { vixsrcProvider } from "../providers/vixsrc";
 import type { MediaType, PlayerProvider } from "../types";
 
 /**
  * Independent provider registry.
  */
-const registeredProviders: PlayerProvider[] = [vixsrcProvider];
+const registeredProviders: PlayerProvider[] = [vixsrcProvider, vidlinkProvider];
 
 export function registerProvider(provider: PlayerProvider): void {
   if (registeredProviders.some((p) => p.id === provider.id)) {

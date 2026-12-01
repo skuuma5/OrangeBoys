@@ -1,4 +1,5 @@
 import type { CircuitState, ProviderHealthSnapshot, ProviderStatus } from "../types";
+import { sanitizeErrorMessage } from "../utils/errors";
 
 /**
  * Instance-local, best-effort provider health & circuit breaker.
@@ -19,6 +20,7 @@ interface ProviderHealthRecord {
   totalLatencyMs: number;
   timedRuns: number;
   circuitOpenUntil: number;
+  lastError?: string;
   // Telemetry-only counters from /api/player/report (never used for ranking/breaker)
   telemetryPlayed: number;
   telemetryFailed: number;
@@ -63,13 +65,15 @@ export function recordServerOutcome(
   providerId: string,
   outcome: "found" | "empty" | "failed",
   latencyMs: number,
-  now = Date.now()
+  now = Date.now(),
+  errorDetail?: unknown
 ): void {
   const rec = getOrCreate(providerId);
   if (outcome === "found") {
     rec.successCount++;
     rec.consecutiveFailures = 0;
     rec.circuitOpenUntil = 0;
+    rec.lastError = undefined;
     rec.totalLatencyMs += Math.max(0, latencyMs);
     rec.timedRuns++;
   } else if (outcome === "empty") {
@@ -77,9 +81,13 @@ export function recordServerOutcome(
     rec.emptyCount++;
     rec.consecutiveFailures = 0;
     rec.circuitOpenUntil = 0;
+    rec.lastError = undefined;
   } else {
     rec.failureCount++;
     rec.consecutiveFailures++;
+    if (errorDetail !== undefined) {
+      rec.lastError = sanitizeErrorMessage(errorDetail);
+    }
     if (rec.consecutiveFailures >= FAIL_THRESHOLD) {
       rec.circuitOpenUntil = now + COOLDOWN_MS;
     }
@@ -130,6 +138,7 @@ export function getProviderHealthSnapshot(
     emptyCount: rec.emptyCount,
     failureCount: rec.failureCount,
     avgLatencyMs: rec.timedRuns > 0 ? Math.round(rec.totalLatencyMs / rec.timedRuns) : 0,
+    ...(rec.lastError ? { lastError: rec.lastError } : {}),
     scope: "instance-local",
   };
 }

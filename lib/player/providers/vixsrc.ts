@@ -34,7 +34,7 @@ export function createVixSrcProvider(baseUrl = DEFAULT_BASE_URL): PlayerProvider
     supportedTypes: ["movie", "tv"],
     supportsMovies: true,
     supportsTV: true,
-    timeoutMs: 8_000,
+    timeoutMs: 10_000,
 
     async extract(
       query: MediaQuery,
@@ -54,6 +54,8 @@ export function createVixSrcProvider(baseUrl = DEFAULT_BASE_URL): PlayerProvider
 
       const requestHeaders = {
         "User-Agent": DEFAULT_USER_AGENT,
+        Accept: "application/json, text/plain, */*",
+        "Accept-Language": "en-US,en;q=0.9",
         Referer: `${base}${path}`,
       };
 

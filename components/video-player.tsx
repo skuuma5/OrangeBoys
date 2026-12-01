@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { LayoutGroup, motion } from "framer-motion"
 import {
   Play,
   Pause,
@@ -11,7 +12,9 @@ import {
   Maximize,
   Settings,
   SkipForward,
-  ChevronLeft
+  ChevronLeft,
+  ChevronDown,
+  ChevronUp
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Slider } from "@/components/ui/slider"
@@ -59,6 +62,7 @@ export function VideoPlayer({ title, onClose, embedUrl, fallbackEmbedUrls = [], 
   }, [providedSources, embedUrl, fallbackSources])
   const [sourceIndex, setSourceIndex] = React.useState(0)
   const [loadedSource, setLoadedSource] = React.useState<string | null>(null)
+  const [showAllServers, setShowAllServers] = React.useState(false)
   const canUseOrangePlayer = ENABLE_ORANGEBOYS_PLAYER && Boolean(history?.tmdbId)
   const [useCustomPlayer, setUseCustomPlayer] = React.useState(canUseOrangePlayer)
   const [enrichedMeta, setEnrichedMeta] = React.useState<Partial<PlayerMediaMetadata> | null>(null)
@@ -143,7 +147,20 @@ export function VideoPlayer({ title, onClose, embedUrl, fallbackEmbedUrls = [], 
     return (
       <div className="space-y-3">
         {useCustomPlayer && liveQuery ? (
-          <OrangePlayer metadata={customMetadata} liveQuery={liveQuery} />
+          <OrangePlayer
+            metadata={customMetadata}
+            liveQuery={liveQuery}
+            onSwitchToExternalServer={
+              sources.length > 0
+                ? () => {
+                    setUseCustomPlayer(false)
+                    setLoadedSource(null)
+                    setSourceIndex(0)
+                  }
+                : undefined
+            }
+            externalServerLabel={sources[0]?.name}
+          />
         ) : (
           <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-white/10 bg-black">
             <iframe
@@ -166,42 +183,102 @@ export function VideoPlayer({ title, onClose, embedUrl, fallbackEmbedUrls = [], 
             )}
           </div>
         )}
-        {(sources.length > 1 || canUseOrangePlayer) && (
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="mr-1 text-xs font-semibold text-white/45">Player source</span>
-            {canUseOrangePlayer && (
-              <button
-                type="button"
-                onClick={() => setUseCustomPlayer(true)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
-                  useCustomPlayer
-                    ? "bg-primary text-white"
-                    : "border border-white/10 bg-white/5 text-white/70 hover:text-white"
-                }`}
-              >
-                OrangeBoys
-              </button>
-            )}
-            {sources.map((source, index) => (
-              <button
-                key={source.url}
-                type="button"
-                onClick={() => {
-                  setUseCustomPlayer(false)
-                  setLoadedSource(null)
-                  setSourceIndex(index)
-                }}
-                className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
-                  !useCustomPlayer && sourceIndex === index
-                    ? "bg-primary text-white"
-                    : "border border-white/10 bg-white/5 text-white/70 hover:text-white"
-                }`}
-              >
-                {source.name}
-              </button>
-            ))}
-          </div>
-        )}
+        {(sources.length > 1 || canUseOrangePlayer) && (() => {
+          const allOptions = [
+            ...(canUseOrangePlayer
+              ? [{ id: "orangeboys", name: "OrangeBoys", isCustom: true, index: -1 }]
+              : []),
+            ...sources.map((source, index) => ({
+              id: source.url,
+              name: source.name,
+              isCustom: false,
+              index,
+            })),
+          ]
+
+          return (
+            <div className="space-y-2 pt-1">
+              <div className="flex items-center justify-between px-1">
+                <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/45">
+                  Servers
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowAllServers((prev) => !prev)}
+                  className="inline-flex items-center gap-1 text-xs font-medium text-white/55 transition-colors hover:text-white sm:hidden"
+                >
+                  <span>{showAllServers ? "Compact" : `View all (${allOptions.length})`}</span>
+                  {showAllServers ? (
+                    <ChevronUp className="h-3.5 w-3.5" />
+                  ) : (
+                    <ChevronDown className="h-3.5 w-3.5" />
+                  )}
+                </button>
+              </div>
+
+              <LayoutGroup id="player-source-dock">
+                <div
+                  className={cn(
+                    "border border-white/10 bg-white/[0.03] p-1.5 backdrop-blur-xl",
+                    showAllServers
+                      ? "grid grid-cols-2 gap-1 rounded-2xl sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6"
+                      : "hide-scrollbar flex items-center gap-1 overflow-x-auto rounded-full sm:grid sm:grid-cols-3 sm:overflow-visible sm:rounded-2xl md:grid-cols-4 lg:grid-cols-6"
+                  )}
+                >
+                  {allOptions.map((option) => {
+                    const isActive = option.isCustom
+                      ? useCustomPlayer
+                      : !useCustomPlayer && sourceIndex === option.index
+
+                    return (
+                      <motion.button
+                        key={option.id}
+                        type="button"
+                        whileTap={{ scale: 0.97 }}
+                        onClick={() => {
+                          if (option.isCustom) {
+                            setUseCustomPlayer(true)
+                          } else {
+                            setUseCustomPlayer(false)
+                            setLoadedSource(null)
+                            setSourceIndex(option.index)
+                          }
+                        }}
+                        className={cn(
+                          "relative flex h-9 shrink-0 items-center justify-center px-3.5 text-xs font-semibold transition-colors sm:w-full",
+                          showAllServers ? "rounded-xl" : "rounded-full sm:rounded-xl",
+                          isActive
+                            ? "text-white"
+                            : "text-white/60 hover:bg-white/[0.06] hover:text-white"
+                        )}
+                      >
+                        {isActive && (
+                          <motion.span
+                            layoutId="player-source-active-pill"
+                            transition={{
+                              type: "spring",
+                              stiffness: 420,
+                              damping: 34,
+                            }}
+                            className={cn(
+                              "absolute inset-0 bg-primary",
+                              showAllServers
+                                ? "rounded-xl"
+                                : "rounded-full sm:rounded-xl"
+                            )}
+                          />
+                        )}
+                        <span className="relative z-10 truncate">
+                          {option.name}
+                        </span>
+                      </motion.button>
+                    )
+                  })}
+                </div>
+              </LayoutGroup>
+            </div>
+          )
+        })()}
       </div>
     )
   }

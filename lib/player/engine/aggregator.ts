@@ -3,11 +3,12 @@ import { mintReportToken } from "../security/report-token";
 import { safeRequest } from "../security/ssrf";
 import { fetchOpenSubtitles } from "../subtitles/opensubtitles";
 import { TtlCache } from "../utils/cache";
-import { logPlayerWarning } from "../utils/errors";
+import { logPlayerWarning, sanitizeErrorMessage } from "../utils/errors";
 import type {
   AggregationResponse,
   MediaQuery,
   PlayerProvider,
+  ProviderDiagnostic,
   RawStreamCandidate,
   SafeRequestFn,
   SubtitleTrack,
@@ -59,6 +60,7 @@ export async function aggregateSources(
 
     const activeProviders = providers.filter((p) => shouldRunProvider(p.id));
     let providersFailed = 0;
+    const providerErrors: ProviderDiagnostic[] = [];
 
     const [candidateLists, externalSubtitles] = await Promise.all([
       Promise.all(
@@ -78,20 +80,36 @@ export async function aggregateSources(
             };
           } catch (err) {
             providersFailed++;
-            recordServerOutcome(provider.id, "failed", Date.now() - startedAt);
+            const latencyMs = Date.now() - startedAt;
+            recordServerOutcome(provider.id, "failed", latencyMs, undefined, err);
+            providerErrors.push({
+              providerId: provider.id,
+              error: sanitizeErrorMessage(err),
+            });
             logPlayerWarning(`provider:${provider.id}`, err);
             return { streams: [] as RawStreamCandidate[], subtitles: [] as SubtitleTrack[] };
           }
         })
       ),
-      fetchOpenSubtitles(query, safeReq).catch(() => [] as SubtitleTrack[]),
+      fetchOpenSubtitles(query, safeReq).catch((err) => {
+        logPlayerWarning("subtitles:opensubtitles", err);
+        return [] as SubtitleTrack[];
+      }),
     ]);
 
     const allCandidates = candidateLists.flatMap((c) => c.streams);
-    const sharedSubtitles = [
-      ...candidateLists.flatMap((c) => c.subtitles),
+    const mergedSubtitles = [
       ...externalSubtitles,
+      ...candidateLists.flatMap((c) => c.subtitles),
     ];
+    const seenSubKeys = new Set<string>();
+    const sharedSubtitles: SubtitleTrack[] = [];
+    for (const sub of mergedSubtitles) {
+      const key = `${sub.language.toLowerCase()}:${sub.url}`;
+      if (seenSubKeys.has(key)) continue;
+      seenSubKeys.add(key);
+      sharedSubtitles.push(sub);
+    }
 
     const validated = await Promise.all(
       allCandidates.map(async (candidate, idx): Promise<ValidatedSource> => {
@@ -138,6 +156,7 @@ export async function aggregateSources(
       subtitles: sharedSubtitles,
       providersChecked: activeProviders.length,
       providersFailed,
+      ...(providerErrors.length > 0 ? { providerErrors } : {}),
     };
   };
 

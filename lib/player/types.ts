@@ -118,6 +118,7 @@ export interface ProviderHealthSnapshot {
   emptyCount: number;
   failureCount: number;
   avgLatencyMs: number;
+  lastError?: string;
   /** Health tracking is instance-local and best-effort on Vercel serverless. */
   scope: "instance-local";
 }
@@ -129,11 +130,17 @@ export interface PlaybackReportPayload {
   errorCode?: string;
 }
 
+export interface ProviderDiagnostic {
+  providerId: string;
+  error: string;
+}
+
 export interface AggregationResponse {
   mediaKey: string;
   sources: ValidatedSource[];
   subtitles: SubtitleTrack[];
   providersChecked: number;
   providersFailed: number;
+  providerErrors?: ProviderDiagnostic[];
   cached: boolean;
 }

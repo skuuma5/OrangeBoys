@@ -4,6 +4,12 @@ import http from "node:http";
 import type { AddressInfo } from "node:net";
 import test from "node:test";
 import { validateSourceCandidate } from "../engine/validator";
+import {
+  getProviderHealthSnapshot,
+  recordServerOutcome,
+  resetHealthForTest,
+} from "../engine/health";
+import { createVidLinkProvider } from "../providers/vidlink";
 import { createVixSrcProvider } from "../providers/vixsrc";
 import { createSafeRequest } from "../security/ssrf";
 
@@ -378,4 +384,100 @@ test("Validator: validates AES-128 HLS (relative key, ciphertext segment) withou
   } finally {
     server.close();
   }
+});
+
+test("VidLink provider: extracts prioritized MP4/HLS streams and Arabic/English captions", async () => {
+  const { server, origin } = await startTestServer((req, res) => {
+    if (req.url === "/api/enc-vidlink?text=42009") {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ result: "enc42009" }));
+      return;
+    }
+    if (req.url === "/api/b/tv/enc42009/1/1?multiLang=0") {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(
+        JSON.stringify({
+          stream: {
+            qualities: {
+              "720": {
+                type: "mp4",
+                url: "https://cdn.example.com/720.mp4",
+                codecName: "hevc",
+              },
+              "1080": {
+                type: "mp4",
+                url: "https://cdn.example.com/1080.mp4",
+                codecName: "h264",
+              },
+              "2160": {
+                type: "mp4",
+                url: "https://cdn.example.com/2160.mp4",
+                codecName: "h264",
+              },
+            },
+            captions: [
+              {
+                url: "https://subs.example.com/fr.srt",
+                language: "Français",
+                type: "srt",
+              },
+              {
+                url: "https://subs.example.com/ar.srt",
+                language: "اَلْعَرَبِيَّةُ",
+                type: "srt",
+              },
+              {
+                url: "https://subs.example.com/en.srt",
+                language: "English",
+                type: "srt",
+              },
+            ],
+          },
+        })
+      );
+      return;
+    }
+    res.writeHead(404);
+    res.end();
+  });
+
+  const testSafeReq = createSafeRequest({
+    testAllowOrigins: new Set([origin]),
+  });
+  const provider = createVidLinkProvider(origin, origin);
+
+  try {
+    const res = await provider.extract(
+      { type: "tv", tmdbId: "42009", season: 1, episode: 1 },
+      { safeRequest: testSafeReq, signal: new AbortController().signal }
+    );
+    assert.equal(res.streams.length, 2);
+    assert.equal(res.streams[0].quality, "1080p");
+    assert.equal(res.streams[0].url, "https://cdn.example.com/1080.mp4");
+    assert.deepEqual(
+      res.subtitles?.map((s) => s.language),
+      ["ar", "en", "fr"]
+    );
+  } finally {
+    server.close();
+  }
+});
+
+test("Health diagnostics: stores sanitized lastError and clears on recovery", () => {
+  resetHealthForTest();
+  recordServerOutcome(
+    "vixsrc",
+    "failed",
+    120,
+    Date.now(),
+    new Error("VixSrc API returned HTTP 403 for https://secret.example.com/?token=abc")
+  );
+  const failedSnap = getProviderHealthSnapshot("vixsrc", "VixSrc", "enabled");
+  assert.ok(failedSnap.lastError?.includes("HTTP 403"));
+  assert.equal(failedSnap.lastError?.includes("abc"), false);
+
+  recordServerOutcome("vixsrc", "found", 90);
+  const okSnap = getProviderHealthSnapshot("vixsrc", "VixSrc", "enabled");
+  assert.equal(okSnap.lastError, undefined);
+  resetHealthForTest();
 });

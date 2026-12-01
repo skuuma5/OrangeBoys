@@ -40,7 +40,7 @@ export function PlayerPauseOverlay({
 
   return (
     <div
-      className={`absolute inset-0 z-10 flex items-center justify-start bg-gradient-to-r from-black/85 via-black/50 to-transparent px-6 pb-20 transition-opacity duration-500 sm:px-12 ${
+      className={`absolute inset-0 z-10 hidden items-center justify-start bg-gradient-to-r from-black/85 via-black/50 to-transparent px-6 pb-20 transition-opacity duration-500 sm:flex sm:px-12 ${
         visible ? "opacity-100" : "pointer-events-none opacity-0"
       }`}
       onClick={visible ? onResume : undefined}
