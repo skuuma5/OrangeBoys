@@ -2,6 +2,22 @@ const TMDB_API_KEY = process.env.TMDB_API_KEY;
 const TMDB_API_TOKEN = process.env.TMDB_API_TOKEN;
 const TMDB_BASE_URL = "https://api.themoviedb.org/3";
 
+function isTransientNetworkError(err: unknown): boolean {
+  if (!(err instanceof Error)) return false;
+  const cause = (err as Error & { cause?: { code?: string; message?: string } }).cause;
+  const code = cause?.code || (err as Error & { code?: string }).code || "";
+  const msg = `${err.message} ${cause?.message ?? ""}`.toLowerCase();
+  return (
+    code === "UND_ERR_SOCKET" ||
+    code === "ECONNRESET" ||
+    code === "ETIMEDOUT" ||
+    code === "EPIPE" ||
+    msg.includes("other side closed") ||
+    msg.includes("socket hang up") ||
+    msg.includes("fetch failed")
+  );
+}
+
 export async function fetchTMDB(endpoint: string, params: Record<string, string> = {}) {
   const queryParams = new URLSearchParams(params);
   if (!TMDB_API_TOKEN && TMDB_API_KEY) {
@@ -13,16 +29,37 @@ export async function fetchTMDB(endpoint: string, params: Record<string, string>
     headers.Authorization = `Bearer ${TMDB_API_TOKEN}`;
   }
 
-  const response = await fetch(`${TMDB_BASE_URL}${endpoint}?${queryParams.toString()}`, {
-    headers,
-    next: { revalidate: 3600 }, // Cache for 1 hour
-  });
+  const url = `${TMDB_BASE_URL}${endpoint}?${queryParams.toString()}`;
+  const retryDelaysMs = [150, 350];
 
-  if (!response.ok) {
-    throw new Error(`TMDB API error: ${response.statusText}`);
+  for (let attempt = 0; attempt <= retryDelaysMs.length; attempt++) {
+    try {
+      const response = await fetch(url, {
+        headers,
+        signal: AbortSignal.timeout(10_000),
+        next: { revalidate: 3600 }, // Cache for 1 hour
+      });
+
+      if (response.ok) {
+        return response.json();
+      }
+
+      if (response.status >= 500 && attempt < retryDelaysMs.length) {
+        await new Promise((resolve) => setTimeout(resolve, retryDelaysMs[attempt]));
+        continue;
+      }
+
+      throw new Error(`TMDB API error: ${response.status} ${response.statusText}`);
+    } catch (err) {
+      if (isTransientNetworkError(err) && attempt < retryDelaysMs.length) {
+        await new Promise((resolve) => setTimeout(resolve, retryDelaysMs[attempt]));
+        continue;
+      }
+      throw err;
+    }
   }
 
-  return response.json();
+  throw new Error("TMDB API error: request failed");
 }
 
 export async function getTrendingMovies() {

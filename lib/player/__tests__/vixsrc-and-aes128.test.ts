@@ -12,6 +12,7 @@ import {
 import { createVidLinkProvider } from "../providers/vidlink";
 import { createVixSrcProvider } from "../providers/vixsrc";
 import { createSafeRequest } from "../security/ssrf";
+import { fetchTMDB } from "../../../lib/tmdb";
 
 async function startTestServer(
   handler: http.RequestListener
@@ -408,6 +409,7 @@ test("VidLink provider: extracts prioritized MP4/HLS streams and Arabic/English 
                 type: "mp4",
                 url: "https://cdn.example.com/1080.mp4",
                 codecName: "h264",
+                requiresProxy: true,
               },
               "2160": {
                 type: "mp4",
@@ -454,12 +456,110 @@ test("VidLink provider: extracts prioritized MP4/HLS streams and Arabic/English 
     assert.equal(res.streams.length, 2);
     assert.equal(res.streams[0].quality, "1080p");
     assert.equal(res.streams[0].url, "https://cdn.example.com/1080.mp4");
+    assert.equal(res.streams[0].requiresServerHeaders, true);
     assert.deepEqual(
       res.subtitles?.map((s) => s.language),
       ["ar", "en", "fr"]
     );
   } finally {
     server.close();
+  }
+});
+
+test("Validator: rejects HTTP 428 MP4 streams and accepts valid CORS MP4 streams", async () => {
+  const mp4Header = Buffer.concat([
+    Buffer.from([0x00, 0x00, 0x00, 0x18]),
+    Buffer.from("ftypisom", "latin1"),
+    Buffer.alloc(32, 0),
+  ]);
+
+  const { server, origin } = await startTestServer((req, res) => {
+    if (req.url === "/blocked.mp4") {
+      res.writeHead(428, { "Content-Type": "text/html" });
+      res.end("428 Forbidden");
+      return;
+    }
+    if (req.url === "/valid.mp4") {
+      res.writeHead(206, {
+        "Content-Type": "video/mp4",
+        "Access-Control-Allow-Origin": "*",
+      });
+      res.end(mp4Header);
+      return;
+    }
+    res.writeHead(404);
+    res.end();
+  });
+
+  const testSafeReq = createSafeRequest({
+    testAllowOrigins: new Set([origin]),
+  });
+
+  try {
+    const rejected = await validateSourceCandidate(
+      {
+        providerId: "vidlink",
+        providerName: "VidLink",
+        url: `${origin}/blocked.mp4`,
+        format: "mp4",
+        quality: "1080p",
+      },
+      testSafeReq
+    );
+    assert.equal(rejected.playable, false);
+    assert.equal(rejected.directPlaybackSupported, false);
+    assert.ok(rejected.note?.includes("HTTP 428"));
+
+    const accepted = await validateSourceCandidate(
+      {
+        providerId: "custom",
+        providerName: "Custom",
+        url: `${origin}/valid.mp4`,
+        format: "mp4",
+        quality: "1080p",
+      },
+      testSafeReq
+    );
+    assert.equal(accepted.playable, true);
+    assert.equal(accepted.directPlaybackSupported, true);
+  } finally {
+    server.close();
+  }
+});
+
+test("TMDB fetchTMDB: retries transient UND_ERR_SOCKET once and does not retry HTTP 404", async () => {
+  const originalFetch = globalThis.fetch;
+  let attempts = 0;
+
+  try {
+    globalThis.fetch = (async () => {
+      attempts++;
+      if (attempts === 1) {
+        const cause = Object.assign(new Error("other side closed"), {
+          code: "UND_ERR_SOCKET",
+        });
+        throw Object.assign(new TypeError("fetch failed"), { cause });
+      }
+      return new Response(JSON.stringify({ ok: true }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }) as typeof fetch;
+
+    const okRes = await fetchTMDB("/movie/299534");
+    assert.deepEqual(okRes, { ok: true });
+    assert.equal(attempts, 2);
+
+    attempts = 0;
+    globalThis.fetch = (async () => {
+      attempts++;
+      return new Response("Not Found", { status: 404, statusText: "Not Found" });
+    }) as typeof fetch;
+
+    await assert.rejects(() => fetchTMDB("/movie/0"), /404/);
+    assert.equal(attempts, 1);
+  } finally {
+    globalThis.fetch = originalFetch;
   }
 });
 

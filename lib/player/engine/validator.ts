@@ -148,6 +148,55 @@ async function verifyAes128Keys(
   return { ok: true };
 }
 
+async function probeMp4Candidate(
+  candidate: RawStreamCandidate,
+  probeHeaders: Record<string, string>,
+  requiresServerHeaders: boolean,
+  startedAt: number,
+  safeReq: SafeRequestFn
+): Promise<ValidationOutcome> {
+  const baseSubtitles = candidate.subtitles ?? [];
+  const baseAudio = candidate.audioTracks ?? [];
+
+  const rangeRes = await safeReq(candidate.url, {
+    method: "GET",
+    headers: { ...probeHeaders, Range: "bytes=0-16383" },
+    timeoutMs: PROBE_TIMEOUT_MS,
+    maxBytes: MAX_SEGMENT_PROBE_BYTES,
+  });
+
+  const ok =
+    rangeRes.status >= 200 &&
+    rangeRes.status < 300 &&
+    sniffMediaSegment(rangeRes.body);
+
+  const acao = getHeaderString(rangeRes.headers, "access-control-allow-origin");
+  const hasCors = acao === "*" || Boolean(acao);
+
+  let note: string | undefined;
+  if (!ok) {
+    note =
+      rangeRes.status === 428
+        ? "Upstream MP4 CDN rejected browser probe (HTTP 428)"
+        : rangeRes.status < 200 || rangeRes.status >= 300
+          ? `MP4 probe failed (HTTP ${rangeRes.status})`
+          : "MP4 header probe failed";
+  } else if (!hasCors || requiresServerHeaders) {
+    note = "MP4 direct stream (no CORS)";
+  }
+
+  return {
+    playable: ok,
+    directPlaybackSupported: ok && !requiresServerHeaders && hasCors,
+    format: "mp4",
+    latencyMs: Date.now() - startedAt,
+    quality: candidate.quality,
+    subtitles: baseSubtitles,
+    audioTracks: baseAudio,
+    note,
+  };
+}
+
 /**
  * Validates a candidate stream using SSRF-guarded requests without downloading
  * entire media files. Never invents quality or resolution when unknown.
@@ -169,35 +218,13 @@ export async function validateSourceCandidate(
     const probeHeaders = withDefaultProbeHeaders(candidate.headers);
 
     if (candidate.format === "mp4") {
-      const rangeRes = await safeReq(candidate.url, {
-        method: "GET",
-        headers: { ...probeHeaders, Range: "bytes=0-16383" },
-        timeoutMs: PROBE_TIMEOUT_MS,
-        maxBytes: MAX_SEGMENT_PROBE_BYTES,
-      });
-
-      const ok =
-        rangeRes.status >= 200 &&
-        rangeRes.status < 300 &&
-        sniffMediaSegment(rangeRes.body);
-
-      const acao = getHeaderString(rangeRes.headers, "access-control-allow-origin");
-      const hasCors = acao === "*" || Boolean(acao);
-
-      return {
-        playable: ok,
-        directPlaybackSupported: ok && !requiresServerHeaders && hasCors,
-        format: "mp4",
-        latencyMs: Date.now() - startedAt,
-        quality: candidate.quality,
-        subtitles: baseSubtitles,
-        audioTracks: baseAudio,
-        note: ok
-          ? !hasCors || requiresServerHeaders
-            ? "MP4 direct stream (no CORS)"
-            : undefined
-          : `MP4 probe failed (HTTP ${rangeRes.status})`,
-      };
+      return await probeMp4Candidate(
+        candidate,
+        probeHeaders,
+        requiresServerHeaders,
+        startedAt,
+        safeReq
+      );
     }
 
     const firstRes = await safeReq(candidate.url, {
@@ -379,35 +406,13 @@ export async function validateSourceCandidate(
     }
 
     if (format === "mp4") {
-      const rangeRes = await safeReq(candidate.url, {
-        method: "GET",
-        headers: { ...probeHeaders, Range: "bytes=0-16383" },
-        timeoutMs: PROBE_TIMEOUT_MS,
-        maxBytes: MAX_SEGMENT_PROBE_BYTES,
-      });
-
-      const ok =
-        rangeRes.status >= 200 &&
-        rangeRes.status < 300 &&
-        sniffMediaSegment(rangeRes.body);
-
-      const acao = getHeaderString(rangeRes.headers, "access-control-allow-origin");
-      const hasCors = acao === "*" || Boolean(acao);
-
-      return {
-        playable: ok,
-        directPlaybackSupported: ok && !requiresServerHeaders && hasCors,
-        format: "mp4",
-        latencyMs: Date.now() - startedAt,
-        quality: candidate.quality,
-        subtitles: baseSubtitles,
-        audioTracks: baseAudio,
-        note: ok
-          ? !hasCors || requiresServerHeaders
-            ? "MP4 direct stream (no CORS)"
-            : undefined
-          : "MP4 header probe failed",
-      };
+      return await probeMp4Candidate(
+        candidate,
+        probeHeaders,
+        requiresServerHeaders,
+        startedAt,
+        safeReq
+      );
     }
 
     return {

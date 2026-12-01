@@ -26,6 +26,7 @@ interface VidLinkQualityEntry {
   type?: string;
   url?: string;
   codecName?: string;
+  requiresProxy?: boolean;
 }
 
 interface VidLinkCaptionEntry {
@@ -240,6 +241,7 @@ export function createVidLinkProvider(
             url,
             format: isHls ? "hls" : "mp4",
             quality: formatQualityLabel(key),
+            requiresServerHeaders: Boolean(entry.requiresProxy),
           });
         }
       }
