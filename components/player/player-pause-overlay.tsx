@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Star } from "lucide-react";
 import type { PlayerMediaMetadata } from "./player-types";
+import { ExpandableDescription } from "@/components/expandable-description";
 
 interface PlayerPauseOverlayProps {
   visible: boolean;
@@ -40,7 +41,7 @@ export function PlayerPauseOverlay({
 
   return (
     <div
-      className={`absolute inset-0 z-10 hidden items-center justify-start bg-gradient-to-r from-black/85 via-black/50 to-transparent px-6 pb-20 transition-opacity duration-500 sm:flex sm:px-12 ${
+      className={`absolute inset-0 z-10 hidden items-start justify-start bg-gradient-to-r from-black/85 via-black/50 to-transparent px-6 pt-10 pb-20 transition-opacity duration-500 sm:flex sm:px-12 sm:pt-14 ${
         visible ? "opacity-100" : "pointer-events-none opacity-0"
       }`}
       onClick={visible ? onResume : undefined}
@@ -49,7 +50,7 @@ export function PlayerPauseOverlay({
       aria-hidden={!visible}
     >
       <div
-        className={`max-w-lg space-y-2.5 text-left transition-all duration-500 ease-out ${
+        className={`max-h-full max-w-lg space-y-2.5 overflow-y-auto pr-2 text-left transition-all duration-500 ease-out ${
           showCard
             ? "translate-y-0 rotate-0 opacity-100"
             : "translate-y-3 -rotate-1 opacity-0"
@@ -94,9 +95,10 @@ export function PlayerPauseOverlay({
         )}
 
         {metadata.overview && (
-          <p className="line-clamp-2 max-w-md text-xs leading-relaxed text-white/65 sm:line-clamp-3 sm:text-sm">
-            {metadata.overview}
-          </p>
+          <ExpandableDescription
+            text={metadata.overview}
+            className="max-w-md text-xs leading-relaxed text-white/65 sm:text-sm"
+          />
         )}
       </div>
     </div>

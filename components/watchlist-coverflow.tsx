@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { motion, type PanInfo } from 'framer-motion'
+import { Plus } from 'lucide-react'
 import Link from 'next/link'
 
 export interface CoverflowSlide {
@@ -14,6 +15,8 @@ export interface CoverflowSlide {
 
 interface WatchlistCoverflowProps {
   slides: CoverflowSlide[]
+  onAddSlide?: (slide: CoverflowSlide) => void
+  savingSlideId?: string | null
 }
 
 const SPRING      = { type: 'spring' as const, stiffness: 240, damping: 30 }
@@ -46,7 +49,11 @@ function buildXPositions(scales: number[], baseWidth: number, gap: number) {
   return positions
 }
 
-export default function WatchlistCoverflow({ slides }: WatchlistCoverflowProps) {
+export default function WatchlistCoverflow({
+  slides,
+  onAddSlide,
+  savingSlideId,
+}: WatchlistCoverflowProps) {
   const TOTAL = slides.length
   const HALF  = Math.floor(TOTAL / 2)
 
@@ -55,9 +62,21 @@ export default function WatchlistCoverflow({ slides }: WatchlistCoverflowProps) 
   const [cardWidth, setCardWidth] = useState(180)
   const [mounted, setMounted] = useState(false)
 
-  const cardRef = useRef<HTMLButtonElement | null>(null)
+  const cardRef = useRef<HTMLDivElement | null>(null)
+  const prevTotalRef = useRef(TOTAL)
 
   useEffect(() => { setMounted(true) }, [])
+
+  useEffect(() => {
+    if (TOTAL === 0) return
+    // When a brand new batch loads from empty/full refill, center focus; when shrinking, clamp.
+    if (prevTotalRef.current === 0 && TOTAL > 1) {
+      setFocus(Math.floor(TOTAL / 2))
+    } else if (focus >= TOTAL) {
+      setFocus(TOTAL - 1)
+    }
+    prevTotalRef.current = TOTAL
+  }, [TOTAL, focus])
 
   useEffect(() => {
     if (typeof window === 'undefined') return
@@ -81,9 +100,10 @@ export default function WatchlistCoverflow({ slides }: WatchlistCoverflowProps) 
     if (cardRef.current) ro.observe(cardRef.current)
     window.addEventListener('resize', measure)
     return () => { ro.disconnect(); window.removeEventListener('resize', measure) }
-  }, [])
+  }, [TOTAL])
 
   const step = useCallback((dir: 1 | -1) => {
+    if (TOTAL <= 1) return
     setFocus((cur) => (cur + dir + TOTAL) % TOTAL)
   }, [TOTAL])
 
@@ -104,8 +124,10 @@ export default function WatchlistCoverflow({ slides }: WatchlistCoverflowProps) 
 
   if (slides.length === 0) return null
 
+  const safeFocus = Math.min(focus, TOTAL - 1)
+
   return (
-    <div className="flex w-full select-none flex-col items-center gap-6 overflow-hidden py-10">
+    <div className="flex w-full select-none flex-col items-center gap-6 overflow-hidden py-8">
       <motion.div
         className="relative flex w-full items-center justify-center"
         style={{ perspective: '1400px', height: 'clamp(260px, 34vw, 360px)' }}
@@ -117,10 +139,11 @@ export default function WatchlistCoverflow({ slides }: WatchlistCoverflowProps) 
         {(() => {
           const positions = buildXPositions(SCALE_BY_OFFSET, cardWidth, GAP_PX)
           return slides.map((slide, idx) => {
-            const offset    = visibleOffset(idx, focus, TOTAL)
+            const offset    = visibleOffset(idx, safeFocus, TOTAL)
             const absOffset = Math.abs(offset)
             const hidden    = absOffset > maxSide
             const isFocus   = offset === 0
+            const isSaving  = savingSlideId === slide.id
 
             const scale      = SCALE_BY_OFFSET[absOffset] ?? 0.55
             const rotateY    = -offset * ROTATION_PER_STEP
@@ -133,13 +156,20 @@ export default function WatchlistCoverflow({ slides }: WatchlistCoverflowProps) 
             const breathDuration = 7 + idx * 0.6
 
             return (
-              <motion.button
+              <motion.div
                 key={slide.id}
                 ref={idx === 0 ? cardRef : undefined}
-                type="button"
+                role="button"
+                tabIndex={hidden ? -1 : 0}
                 aria-label={slide.title}
                 onClick={() => { if (!hidden && !isFocus) setFocus(idx) }}
-                className="absolute aspect-[2/3] w-[clamp(140px,15vw,200px)]"
+                onKeyDown={(e) => {
+                  if (!hidden && !isFocus && (e.key === 'Enter' || e.key === ' ')) {
+                    e.preventDefault()
+                    setFocus(idx)
+                  }
+                }}
+                className="absolute aspect-[2/3] w-[clamp(140px,15vw,200px)] focus:outline-none"
                 style={{
                   transformStyle: 'preserve-3d',
                   transformOrigin: 'center center',
@@ -183,6 +213,25 @@ export default function WatchlistCoverflow({ slides }: WatchlistCoverflowProps) 
                     className="absolute inset-0 h-full w-full object-cover"
                   />
 
+                  {/* Top-right Add button on focused card */}
+                  {isFocus && onAddSlide && (
+                    <button
+                      type="button"
+                      disabled={isSaving}
+                      onPointerDown={(e) => e.stopPropagation()}
+                      onClick={(e) => {
+                        e.preventDefault()
+                        e.stopPropagation()
+                        onAddSlide(slide)
+                      }}
+                      aria-label={`Add ${slide.title} to My List`}
+                      className="pointer-events-auto absolute right-2.5 top-2.5 z-20 inline-flex h-8 items-center gap-1 rounded-full border border-white/25 bg-black/75 px-3 text-xs font-bold text-white shadow-lg backdrop-blur-md transition-all hover:border-primary hover:bg-primary disabled:opacity-60"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      <span>{isSaving ? 'Adding...' : 'Add'}</span>
+                    </button>
+                  )}
+
                   {/* Bottom gradient + title on focused card */}
                   <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col justify-end px-3 pb-3 pt-10"
                     style={{ background: 'linear-gradient(to top, rgba(0,0,0,0.80) 0%, rgba(0,0,0,0.5) 40%, transparent 100%)' }}
@@ -190,6 +239,7 @@ export default function WatchlistCoverflow({ slides }: WatchlistCoverflowProps) 
                     {isFocus && (
                       <Link
                         href={slide.href}
+                        onPointerDown={(e) => e.stopPropagation()}
                         onClick={(e) => e.stopPropagation()}
                         className="pointer-events-auto mt-1 inline-block"
                       >
@@ -211,7 +261,7 @@ export default function WatchlistCoverflow({ slides }: WatchlistCoverflowProps) 
                     <div className="pointer-events-none absolute inset-0 rounded-[18px] ring-2 ring-primary/60" />
                   )}
                 </motion.div>
-              </motion.button>
+              </motion.div>
             )
           })
         })()}
@@ -220,7 +270,7 @@ export default function WatchlistCoverflow({ slides }: WatchlistCoverflowProps) 
       {/* Dot indicators */}
       <div className="flex items-center gap-1.5">
         {slides.map((slide, idx) => {
-          const isCurrent = focus === idx
+          const isCurrent = safeFocus === idx
           return (
             <motion.button
               key={slide.id}

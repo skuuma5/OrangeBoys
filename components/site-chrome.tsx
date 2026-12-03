@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation"
 import { Navbar } from "@/components/navbar"
 import { Footer } from "@/components/footer"
 import { AuthFooter } from "@/components/auth-footer"
+import { BackToTop } from "@/components/back-to-top"
 
 export function SiteChrome({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
@@ -31,6 +32,7 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
         <Navbar />
         <main className="min-h-screen">{children}</main>
         <AuthFooter />
+        <BackToTop />
       </>
     )
   }
@@ -42,6 +44,7 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
       <Navbar />
       <main className="min-h-screen">{children}</main>
       {isSearch ? <AuthFooter /> : <Footer />}
+      <BackToTop />
     </>
   )
 }

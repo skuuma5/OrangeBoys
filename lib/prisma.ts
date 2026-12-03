@@ -1,14 +1,17 @@
 import { PrismaClient } from "@prisma/client"
 
-const globalForPrisma = global as unknown as { prisma: PrismaClient }
+const globalForPrisma = global as unknown as { prisma?: PrismaClient }
+
+const cachedPrisma = globalForPrisma.prisma
 
 export const prisma =
-  globalForPrisma.prisma ||
-  new PrismaClient({
-    log:
-      process.env.NODE_ENV === "development"
-        ? ["query", "error", "warn"]
-        : ["error"],
-  })
+  cachedPrisma && "watchlistItem" in cachedPrisma
+    ? cachedPrisma
+    : new PrismaClient({
+        log:
+          process.env.NODE_ENV === "development"
+            ? ["query", "error", "warn"]
+            : ["error"],
+      })
 
 if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = prisma

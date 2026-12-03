@@ -1,3 +1,5 @@
+import type { WatchlistStatus } from '@/lib/watchlist-status';
+
 export type ContentType = 'movie' | 'series' | 'anime';
 
 export interface Content {
@@ -18,6 +20,7 @@ export interface Content {
   titleLogo?: string;
   trailerUrl?: string;
   status?: string;
+  watchStatus?: WatchlistStatus;
   seasons?: number;
   episodes?: number;
 }

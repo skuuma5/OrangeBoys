@@ -8,6 +8,7 @@ import Link from "next/link"
 import { getMoviePlayerSources } from "@/lib/player-sources"
 import { EpisodeCarousel } from "@/components/episode-carousel"
 import { CommentsSection } from "@/components/comments-section"
+import { ExpandableDescription } from "@/components/expandable-description"
 
 export default async function MovieDetailsPage({ params }: { params: { id: string } }) {
   const data = await getMovieDetails(params.id)
@@ -22,14 +23,16 @@ export default async function MovieDetailsPage({ params }: { params: { id: strin
   return (
     <div className="min-h-screen bg-black text-white">
       {/* Cinematic hero inspired by the Cinejoy detail layout */}
-      <section className="relative h-[88svh] min-h-[640px] w-full overflow-hidden sm:h-[90svh] lg:h-[92svh]">
-        <img src={movie.backdropUrl} alt="" className="absolute inset-0 h-full w-full object-cover object-center" />
-        <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(0,0,0,0.72)_0%,rgba(0,0,0,0.38)_36%,rgba(0,0,0,0.08)_65%,transparent_100%)]" />
-        <div className="absolute inset-0 bg-[linear-gradient(to_top,rgba(0,0,0,1)_0%,rgba(0,0,0,0.65)_22%,transparent_55%)]" />
-        <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/30 to-transparent" />
+      <section className="relative min-h-[88svh] w-full sm:min-h-[90svh] lg:min-h-[92svh]">
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-[88svh] min-h-[640px] overflow-hidden sm:h-[90svh] lg:h-[92svh]">
+          <img src={movie.backdropUrl} alt="" className="absolute inset-0 h-full w-full object-cover object-center" />
+          <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(0,0,0,0.72)_0%,rgba(0,0,0,0.38)_36%,rgba(0,0,0,0.08)_65%,transparent_100%)]" />
+          <div className="absolute inset-0 bg-[linear-gradient(to_top,rgba(0,0,0,1)_0%,rgba(0,0,0,0.65)_22%,transparent_55%)]" />
+          <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/30 to-transparent" />
+        </div>
 
-        <div className="absolute bottom-0 left-0 right-0 z-10 w-full px-5 pb-10 sm:px-8 md:px-12 lg:px-16 md:pb-14">
-          <div className="grid items-end gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="relative z-10 w-full px-5 pb-10 pt-[max(7rem,26svh)] sm:px-8 sm:pt-[30svh] md:px-12 md:pb-14 md:pt-[34svh] lg:px-16">
+          <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
             <div className="space-y-5">
               <div className="flex flex-wrap items-center gap-3 text-sm">
                 {movie.genres[0] && <span className="font-medium text-gray-200">{movie.genres[0]}</span>}
@@ -48,9 +51,10 @@ export default async function MovieDetailsPage({ params }: { params: { id: strin
                 {data.vote_average ? <><span className="text-gray-500">•</span><span className="flex items-center gap-1 text-yellow-400"><Star className="h-4 w-4 fill-current" />{movie.rating}</span></> : null}
               </div>
 
-              <p className="max-w-2xl text-sm leading-6 text-gray-300 sm:text-base">
-                {movie.description || "No synopsis is available for this title."}
-              </p>
+              <ExpandableDescription
+                text={movie.description || "No synopsis is available for this title."}
+                className="max-w-2xl text-sm leading-6 text-gray-300 sm:text-base"
+              />
 
               <div className="flex items-center gap-3 pt-1">
                 <a href="#player" className="flex h-12 items-center gap-2 rounded-full bg-white px-7 text-base font-bold text-black transition hover:bg-primary hover:text-white">
@@ -61,7 +65,7 @@ export default async function MovieDetailsPage({ params }: { params: { id: strin
               </div>
             </div>
 
-            <div className="hidden w-full max-w-[320px] justify-self-end rounded-2xl border border-white/10 bg-black/55 p-5 backdrop-blur-md lg:block xl:w-[320px]">
+            <div className="hidden w-full max-w-[320px] justify-self-end rounded-2xl border border-white/10 bg-black/55 p-5 backdrop-blur-md lg:mt-8 lg:block xl:w-[320px]">
               <h3 className="mb-4 text-sm font-bold uppercase tracking-widest text-gray-400">Details</h3>
               <dl className="space-y-3 text-sm">
                 <div className="flex justify-between border-b border-white/5 pb-3"><dt className="text-gray-500">Runtime</dt><dd>{data.runtime ? `${Math.floor(data.runtime / 60)}h ${data.runtime % 60}m` : "Unknown"}</dd></div>

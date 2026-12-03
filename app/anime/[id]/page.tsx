@@ -9,6 +9,7 @@ import { ShareButton } from "@/components/share-button"
 import Link from "next/link"
 import { getTVPlayerSources } from "@/lib/player-sources"
 import { CommentsSection } from "@/components/comments-section"
+import { ExpandableDescription } from "@/components/expandable-description"
 
 export default async function AnimeDetailsPage({
   params,
@@ -34,14 +35,16 @@ export default async function AnimeDetailsPage({
   return (
     <div className="min-h-screen bg-black text-white">
       {/* Cinematic Hero */}
-      <section className="relative h-[88svh] min-h-[640px] w-full overflow-hidden sm:h-[90svh] lg:h-[92svh]">
-        <img src={anime.backdropUrl} alt="" className="absolute inset-0 h-full w-full object-cover object-center" />
-        <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(0,0,0,0.72)_0%,rgba(0,0,0,0.38)_36%,rgba(0,0,0,0.08)_65%,transparent_100%)]" />
-        <div className="absolute inset-0 bg-[linear-gradient(to_top,rgba(0,0,0,1)_0%,rgba(0,0,0,0.65)_22%,transparent_55%)]" />
-        <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/30 to-transparent" />
+      <section className="relative min-h-[88svh] w-full sm:min-h-[90svh] lg:min-h-[92svh]">
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-[88svh] min-h-[640px] overflow-hidden sm:h-[90svh] lg:h-[92svh]">
+          <img src={anime.backdropUrl} alt="" className="absolute inset-0 h-full w-full object-cover object-center" />
+          <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(0,0,0,0.72)_0%,rgba(0,0,0,0.38)_36%,rgba(0,0,0,0.08)_65%,transparent_100%)]" />
+          <div className="absolute inset-0 bg-[linear-gradient(to_top,rgba(0,0,0,1)_0%,rgba(0,0,0,0.65)_22%,transparent_55%)]" />
+          <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/30 to-transparent" />
+        </div>
 
-        <div className="absolute bottom-0 left-0 right-0 z-10 w-full px-5 pb-10 sm:px-8 md:px-12 lg:px-16 md:pb-14">
-          <div className="grid items-end gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="relative z-10 w-full px-5 pb-10 pt-[max(7rem,26svh)] sm:px-8 sm:pt-[30svh] md:px-12 md:pb-14 md:pt-[34svh] lg:px-16">
+          <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
             <div className="space-y-5">
               {anime.genres[0] && <p className="font-medium text-gray-200">{anime.genres[0]}</p>}
               <h1 className="flex min-h-16 max-w-3xl items-center text-4xl font-black leading-[0.95] tracking-tight sm:min-h-20 sm:text-5xl md:min-h-24 md:text-7xl">
@@ -63,9 +66,10 @@ export default async function AnimeDetailsPage({
                 <span className="text-gray-500">•</span>
                 <span>{data.number_of_seasons || 1} Seasons</span>
               </div>
-              <p className="max-w-2xl text-sm leading-6 text-gray-300 sm:text-base">
-                {anime.description || "No synopsis is available for this anime."}
-              </p>
+              <ExpandableDescription
+                text={anime.description || "No synopsis is available for this anime."}
+                className="max-w-2xl text-sm leading-6 text-gray-300 sm:text-base"
+              />
               <div className="flex items-center gap-3 pt-1">
                 <a
                   href="#player"
@@ -88,7 +92,7 @@ export default async function AnimeDetailsPage({
             </div>
 
             {/* Sidebar Details */}
-            <div className="hidden w-full max-w-[320px] justify-self-end rounded-2xl border border-white/10 bg-black/55 p-5 backdrop-blur-md lg:block xl:w-[320px]">
+            <div className="hidden w-full max-w-[320px] justify-self-end rounded-2xl border border-white/10 bg-black/55 p-5 backdrop-blur-md lg:mt-8 lg:block xl:w-[320px]">
               <h3 className="mb-4 text-sm font-bold uppercase tracking-widest text-gray-400">Details</h3>
               <dl className="space-y-3 text-sm">
                 <div className="flex justify-between border-b border-white/5 pb-3">
@@ -145,49 +149,54 @@ export default async function AnimeDetailsPage({
 
           <EpisodeCarousel>
             {episodes.map((episode: any) => (
-              <a
+              <div
                 key={episode.id}
-                href={`?season=${activeSeason}&episode=${episode.episode_number}#player`}
                 className="group w-[260px] shrink-0 sm:w-[310px]"
               >
-                <div
-                  className={`relative aspect-video overflow-hidden rounded-xl border bg-zinc-900 transition ${
-                    activeEpisode === episode.episode_number
-                      ? "border-primary"
-                      : "border-transparent group-hover:border-white/30"
-                  }`}
+                <a
+                  href={`?season=${activeSeason}&episode=${episode.episode_number}#player`}
+                  className="block"
                 >
-                  <img
-                    src={
-                      episode.still_path
-                        ? `https://image.tmdb.org/t/p/w300${episode.still_path}`
-                        : anime.backdropUrl
-                    }
-                    alt=""
-                    className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent" />
-                  <span className="absolute left-3 top-3 rounded bg-black/65 px-2 py-1 text-xs font-bold">
-                    E{episode.episode_number}
-                  </span>
-                  {episode.runtime ? (
-                    <span className="absolute bottom-2 right-2 rounded bg-black/80 px-2 py-1 text-xs font-bold">
-                      {episode.runtime}m
+                  <div
+                    className={`relative aspect-video overflow-hidden rounded-xl border bg-zinc-900 transition ${
+                      activeEpisode === episode.episode_number
+                        ? "border-primary"
+                        : "border-transparent group-hover:border-white/30"
+                    }`}
+                  >
+                    <img
+                      src={
+                        episode.still_path
+                          ? `https://image.tmdb.org/t/p/w300${episode.still_path}`
+                          : anime.backdropUrl
+                      }
+                      alt=""
+                      className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent" />
+                    <span className="absolute left-3 top-3 rounded bg-black/65 px-2 py-1 text-xs font-bold">
+                      E{episode.episode_number}
                     </span>
-                  ) : null}
-                  <div className="absolute inset-0 flex items-center justify-center opacity-0 transition group-hover:opacity-100">
-                    <span className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-black shadow-lg">
-                      <Play className="h-5 w-5 fill-current ml-0.5" />
-                    </span>
+                    {episode.runtime ? (
+                      <span className="absolute bottom-2 right-2 rounded bg-black/80 px-2 py-1 text-xs font-bold">
+                        {episode.runtime}m
+                      </span>
+                    ) : null}
+                    <div className="absolute inset-0 flex items-center justify-center opacity-0 transition group-hover:opacity-100">
+                      <span className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-black shadow-lg">
+                        <Play className="h-5 w-5 fill-current ml-0.5" />
+                      </span>
+                    </div>
                   </div>
-                </div>
-                <h3 className="mt-3 line-clamp-1 text-sm font-bold group-hover:text-primary">
-                  {episode.name || `Episode ${episode.episode_number}`}
-                </h3>
-                <p className="mt-1 line-clamp-2 text-xs leading-5 text-gray-500">
-                  {episode.overview || "Episode details are unavailable."}
-                </p>
-              </a>
+                  <h3 className="mt-3 line-clamp-1 text-sm font-bold group-hover:text-primary">
+                    {episode.name || `Episode ${episode.episode_number}`}
+                  </h3>
+                </a>
+                <ExpandableDescription
+                  text={episode.overview || "Episode details are unavailable."}
+                  className="mt-1 text-xs leading-5 text-gray-500"
+                />
+              </div>
             ))}
           </EpisodeCarousel>
         </section>

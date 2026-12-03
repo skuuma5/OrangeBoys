@@ -4,6 +4,7 @@ import * as React from "react"
 import { Content } from "@/types"
 import { ContentCard } from "./content-card"
 import { Loader2 } from "lucide-react"
+import type { WatchlistStatus } from "@/lib/watchlist-status"
 
 interface ContentGridProps {
   items: Content[]
@@ -12,6 +13,9 @@ interface ContentGridProps {
   genre?: string
   sort?: string
   year?: string
+  hideAddAction?: boolean
+  onStatusChange?: (content: Content, status: WatchlistStatus) => void
+  onRemoveItem?: (content: Content) => void
 }
 
 export function ContentGrid({
@@ -21,6 +25,9 @@ export function ContentGrid({
   genre,
   sort,
   year,
+  hideAddAction = false,
+  onStatusChange,
+  onRemoveItem,
 }: ContentGridProps) {
   const [contentList, setContentList] = React.useState<Content[]>(items)
   const [page, setPage] = React.useState(1)
@@ -101,7 +108,13 @@ export function ContentGrid({
     <div className="space-y-8">
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
         {contentList.map((item) => (
-          <ContentCard key={item.id} content={item} />
+          <ContentCard
+            key={`${item.type}-${item.id}`}
+            content={item}
+            hideAddAction={hideAddAction}
+            onStatusChange={onStatusChange}
+            onRemoveItem={onRemoveItem}
+          />
         ))}
       </div>
 

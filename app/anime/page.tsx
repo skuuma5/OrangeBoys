@@ -39,7 +39,8 @@ export default async function AnimePage({
     <div className="min-h-screen pb-20">
       <CatalogHero title="Anime" items={heroItems} />
 
-      <div className="w-full px-5 pt-4 sm:px-8 md:px-12 lg:px-16">
+      <div className="relative z-20 -mt-4">
+      <div className="w-full px-5 pt-2 sm:px-8 md:px-12 lg:px-16">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-wrap gap-2">
             <a href="/category/anime/popular" className="rounded-full border border-primary bg-primary px-5 py-2 text-sm font-bold text-white">Popular</a>
@@ -76,6 +77,7 @@ export default async function AnimePage({
           sort={searchParams.sort}
           year={searchParams.year}
         />
+      </div>
       </div>
     </div>
   )

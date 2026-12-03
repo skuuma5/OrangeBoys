@@ -2,9 +2,11 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Info, Play, Plus, Star } from "lucide-react";
+import { Info, Play, Star } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
 import type { Content } from "@/types";
-import { AmbientBackdrop } from "./ambient-backdrop";
+import { HeroBackdropStage, HERO_EASE_OUT_EXPO } from "./hero-backdrop";
+import { QuickAddButton } from "./quick-add-button";
 
 interface CatalogHeroProps {
   title: "Movies" | "Shows" | "Anime";
@@ -14,10 +16,9 @@ interface CatalogHeroProps {
 /**
  * Cinematic catalog hero matching Home's Hero behavior:
  * - Rotates through up to 7 featured TMDB items every 6s
- * - Displays real TMDB titleLogo when available (with clean text fallback)
- * - Shows rating, release year, genre, overview, Play & Info actions
- * - Renders category title ("Movies", "Shows", or "Anime") at the bottom of the Hero
- * - Reuses AmbientBackdrop with smooth bottom fade
+ * - Displays larger TMDB titleLogo when available (with clean text fallback)
+ * - Animates logo, metadata, and overview while keeping Play/+ /Info buttons fixed
+ * - Renders category title ("Movies", "Shows", or "Anime") at the bottom over a CineJoy-style blurred fade
  */
 export function CatalogHero({ title, items }: CatalogHeroProps) {
   const slides = React.useMemo(() => items.slice(0, 7), [items]);
@@ -43,66 +44,86 @@ export function CatalogHero({ title, items }: CatalogHeroProps) {
   }
 
   return (
-    <section className="relative flex h-[90svh] min-h-[640px] w-full flex-col justify-end overflow-hidden sm:h-[92svh] lg:h-[94svh]">
-      <AmbientBackdrop items={slides} activeIndex={activeIndex} fadeBottom />
+    <section className="relative z-0 flex h-[96svh] min-h-[700px] w-full flex-col justify-end sm:h-[98svh] lg:h-[100svh]">
+      <HeroBackdropStage
+        slides={slides}
+        activeIndex={activeIndex}
+        activeContent={activeContent}
+        sideGradientClass="bg-[linear-gradient(to_right,rgba(5,5,5,.72)_0%,rgba(5,5,5,.40)_34%,rgba(5,5,5,.12)_60%,transparent_100%)]"
+      />
 
-      {/* Backdrop Image */}
-      <div className="absolute inset-0">
-        <img
-          key={activeContent.id}
-          src={activeContent.backdropUrl || activeContent.posterUrl}
-          alt={activeContent.title}
-          className="h-full w-full object-cover object-center transition-opacity duration-700"
-        />
-        <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(5,5,5,.72)_0%,rgba(5,5,5,.40)_34%,rgba(5,5,5,.12)_60%,transparent_100%)]" />
-        <div className="absolute inset-x-0 bottom-0 h-[42%] bg-gradient-to-t from-[#050505] via-[#050505]/65 to-transparent" />
-        <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/30 to-transparent" />
-      </div>
-
-      {/* Centered Featured Logo / Metadata + Bottom Category Title */}
-      <div className="relative z-10 flex w-full flex-col justify-end gap-6 px-5 pb-6 pt-24 sm:px-8 md:px-12 lg:px-16">
+      {/* Centered Featured Logo / Metadata + Stationary Buttons + Bottom Category Title */}
+      <div className="relative z-10 flex w-full flex-col justify-end gap-6 px-5 pb-10 pt-24 sm:px-8 sm:pb-12 md:px-12 lg:px-16">
         <div className="mx-auto flex max-w-2xl flex-col items-center space-y-3.5 text-center">
-          <div className="flex min-h-14 items-center justify-center sm:min-h-16 md:min-h-20">
-            {activeContent.titleLogo ? (
-              <img
-                src={activeContent.titleLogo}
-                alt={activeContent.title}
-                className="max-h-20 max-w-[280px] object-contain drop-shadow-[0_6px_24px_rgba(0,0,0,0.85)] sm:max-h-24 sm:max-w-[360px]"
-              />
-            ) : (
-              <h2 className="text-3xl font-black tracking-tight text-white drop-shadow sm:text-5xl">
-                {activeContent.title}
-              </h2>
-            )}
+          <div className="flex min-h-[180px] flex-col items-center justify-end sm:min-h-[210px] md:min-h-[230px]">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={activeContent.id}
+                className="flex flex-col items-center space-y-3.5 text-center"
+              >
+                <motion.div
+                  initial={{ opacity: 0, y: 24, filter: "blur(8px)" }}
+                  animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+                  exit={{ opacity: 0, y: -10, filter: "blur(4px)" }}
+                  transition={{ duration: 0.6, delay: 0.04, ease: HERO_EASE_OUT_EXPO }}
+                  className="flex min-h-16 items-center justify-center sm:min-h-20 md:min-h-24"
+                >
+                  {activeContent.titleLogo ? (
+                    <img
+                      src={activeContent.titleLogo}
+                      alt={activeContent.title}
+                      className="max-h-24 max-w-[300px] object-contain drop-shadow-[0_8px_24px_rgba(0,0,0,0.85)] sm:max-h-28 sm:max-w-[400px] md:max-h-32 md:max-w-[460px]"
+                    />
+                  ) : (
+                    <h2 className="text-3xl font-black tracking-tight text-white drop-shadow sm:text-5xl">
+                      {activeContent.title}
+                    </h2>
+                  )}
+                </motion.div>
+
+                <motion.div
+                  initial={{ opacity: 0, y: 14 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.5, delay: 0.14, ease: HERO_EASE_OUT_EXPO }}
+                  className="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-xs font-medium text-white/90 sm:text-sm"
+                >
+                  {activeContent.rating > 0 && (
+                    <span className="flex items-center gap-1 font-bold text-white">
+                      <Star className="h-3.5 w-3.5 fill-white" />
+                      {activeContent.rating}
+                    </span>
+                  )}
+                  {activeContent.releaseDate && (
+                    <>
+                      <span className="text-white/40">•</span>
+                      <span>{activeContent.releaseDate}</span>
+                    </>
+                  )}
+                  {activeContent.genres?.length > 0 && (
+                    <>
+                      <span className="text-white/40">•</span>
+                      <span>{activeContent.genres.slice(0, 2).join(" • ")}</span>
+                    </>
+                  )}
+                </motion.div>
+
+                {activeContent.description && (
+                  <motion.p
+                    initial={{ opacity: 0, y: 16, filter: "blur(4px)" }}
+                    animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+                    exit={{ opacity: 0, y: -6 }}
+                    transition={{ duration: 0.55, delay: 0.22, ease: HERO_EASE_OUT_EXPO }}
+                    className="line-clamp-2 max-w-xl text-xs leading-relaxed text-white/80 sm:text-sm"
+                  >
+                    {activeContent.description}
+                  </motion.p>
+                )}
+              </motion.div>
+            </AnimatePresence>
           </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-xs font-medium text-white/90 sm:text-sm">
-            {activeContent.rating > 0 && (
-              <span className="flex items-center gap-1 font-bold text-white">
-                <Star className="h-3.5 w-3.5 fill-white" />
-                {activeContent.rating}
-              </span>
-            )}
-            {activeContent.releaseDate && (
-              <>
-                <span className="text-white/40">•</span>
-                <span>{activeContent.releaseDate}</span>
-              </>
-            )}
-            {activeContent.genres?.length > 0 && (
-              <>
-                <span className="text-white/40">•</span>
-                <span>{activeContent.genres.slice(0, 2).join(" • ")}</span>
-              </>
-            )}
-          </div>
-
-          {activeContent.description && (
-            <p className="line-clamp-2 max-w-xl text-xs leading-relaxed text-white/80 sm:text-sm">
-              {activeContent.description}
-            </p>
-          )}
-
+          {/* Stationary Action Buttons */}
           <div className="flex items-center justify-center gap-2.5 pt-1">
             <Link
               href={`/${activeContent.type}/${activeContent.id}?play=1#player`}
@@ -111,15 +132,21 @@ export function CatalogHero({ title, items }: CatalogHeroProps) {
               <Play className="h-4 w-4 fill-black" />
               <span>Play</span>
             </Link>
-            <Link
-              href={`/${activeContent.type}/${activeContent.id}`}
-              aria-label={`Add or view ${activeContent.title}`}
-              className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-black/45 px-3.5 text-white ring-1 ring-white/20 backdrop-blur-md transition hover:bg-white/20"
-            >
-              <Plus className="h-4 w-4" />
+            <div className="inline-flex h-10 items-center justify-center gap-1 rounded-full bg-black/45 px-2 text-white ring-1 ring-white/20 backdrop-blur-md">
+              <QuickAddButton
+                item={activeContent}
+                iconClassName="h-4 w-4"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-full transition hover:bg-white/20"
+              />
               <span className="h-3.5 w-px bg-white/20" />
-              <Info className="h-4 w-4" />
-            </Link>
+              <Link
+                href={`/${activeContent.type}/${activeContent.id}`}
+                aria-label={`View ${activeContent.title}`}
+                className="inline-flex h-7 w-7 items-center justify-center rounded-full transition hover:bg-white/20"
+              >
+                <Info className="h-4 w-4" />
+              </Link>
+            </div>
           </div>
         </div>
 

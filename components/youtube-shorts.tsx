@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { ArrowLeft, Star, Volume2, VolumeX } from "lucide-react"
+import { ExpandableDescription } from "@/components/expandable-description"
 
 type Trailer = {
   id: string
@@ -64,14 +65,19 @@ function Reel({ trailer, compact = false }: { trailer: Trailer; compact?: boolea
         )}
       </div>
 
-      <div className="absolute inset-x-0 bottom-0 z-10 space-y-3 p-5 text-white sm:p-6">
+      <div className="absolute inset-x-0 bottom-0 z-10 max-h-[52%] space-y-3 overflow-y-auto p-5 text-white sm:p-6">
         <Link href={contentUrl} className="text-xl font-black leading-tight hover:text-primary sm:text-2xl">{trailer.title}</Link>
         <div className="flex flex-wrap items-center gap-3 text-sm text-white/80">
           <span className="capitalize">{trailer.type}</span>
           {trailer.releaseDate && <span>{trailer.releaseDate}</span>}
           {trailer.rating > 0 && <span className="flex items-center gap-1"><Star className="h-4 w-4 fill-yellow-400 text-yellow-400" />{trailer.rating}</span>}
         </div>
-        {trailer.description && <p className="line-clamp-3 max-w-sm text-sm leading-5 text-white/75">{trailer.description}</p>}
+        {trailer.description && (
+          <ExpandableDescription
+            text={trailer.description}
+            className="max-w-sm text-sm leading-5 text-white/75"
+          />
+        )}
         <p className="text-xs font-semibold text-white/55">{trailer.videoName}</p>
         <a href={`https://www.youtube.com/watch?v=${trailer.videoKey}`} target="_blank" rel="noreferrer" className="inline-flex text-xs font-bold text-white/70 underline underline-offset-4 transition hover:text-white">Open trailer on YouTube</a>
       </div>

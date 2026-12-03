@@ -11,3 +11,4 @@ dist-player-backend/
 .idea/
 .vscode/
 .vercel
+tsconfig.tsbuildinfo

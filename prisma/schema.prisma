@@ -42,12 +42,12 @@ model User {
   image         String?
   password      String?
   role          String        @default("USER")
-  accounts      Account[]
-  sessions      Session[]
-  watchlist     Content[]     @relation("UserWatchlist")
-  history       History[]
-  comments      Comment[]
-  commentLikes  CommentLike[]
+  accounts       Account[]
+  sessions       Session[]
+  watchlistItems WatchlistItem[]
+  history        History[]
+  comments       Comment[]
+  commentLikes   CommentLike[]
 }
 
 model Content {
@@ -73,8 +73,8 @@ model Content {
   isFeatured    Boolean  @default(false)
   isTrending    Boolean  @default(false)
 
-  usersWatchlist User[]  @relation("UserWatchlist")
-  history       History[]
+  watchlistItems WatchlistItem[]
+  history        History[]
 
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
@@ -115,6 +115,20 @@ model Source {
   episode   Episode? @relation(fields: [episodeId], references: [id], onDelete: Cascade)
   movieId   String?
   // movie reference would go here if not using Episode structure for movies
+}
+
+model WatchlistItem {
+  id        String   @id @default(cuid())
+  userId    String
+  contentId String
+  status    String   @default("WANT_TO_WATCH")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  content   Content  @relation(fields: [contentId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, contentId])
+  @@index([userId, status])
 }
 
 model History {

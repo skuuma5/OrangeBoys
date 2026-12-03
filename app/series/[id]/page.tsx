@@ -12,6 +12,7 @@ import { SeasonPicker } from "@/components/season-picker"
 import { EpisodeSortLink } from "@/components/episode-sort-link"
 import { EpisodeRatingsDialog } from "@/components/episode-ratings-dialog"
 import { CommentsSection } from "@/components/comments-section"
+import { ExpandableDescription } from "@/components/expandable-description"
 
 export default async function SeriesDetailsPage({
   params,
@@ -41,14 +42,16 @@ export default async function SeriesDetailsPage({
 
   return (
     <div className="min-h-screen bg-black text-white">
-      <section className="relative h-[88svh] min-h-[640px] w-full overflow-hidden sm:h-[90svh] lg:h-[92svh]">
-        <img src={series.backdropUrl} alt="" className="absolute inset-0 h-full w-full object-cover object-center" />
-        <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(0,0,0,0.72)_0%,rgba(0,0,0,0.38)_36%,rgba(0,0,0,0.08)_65%,transparent_100%)]" />
-        <div className="absolute inset-0 bg-[linear-gradient(to_top,rgba(0,0,0,1)_0%,rgba(0,0,0,0.65)_22%,transparent_55%)]" />
-        <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/30 to-transparent" />
+      <section className="relative min-h-[88svh] w-full sm:min-h-[90svh] lg:min-h-[92svh]">
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-[88svh] min-h-[640px] overflow-hidden sm:h-[90svh] lg:h-[92svh]">
+          <img src={series.backdropUrl} alt="" className="absolute inset-0 h-full w-full object-cover object-center" />
+          <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(0,0,0,0.72)_0%,rgba(0,0,0,0.38)_36%,rgba(0,0,0,0.08)_65%,transparent_100%)]" />
+          <div className="absolute inset-0 bg-[linear-gradient(to_top,rgba(0,0,0,1)_0%,rgba(0,0,0,0.65)_22%,transparent_55%)]" />
+          <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/30 to-transparent" />
+        </div>
 
-        <div className="absolute bottom-0 left-0 right-0 z-10 w-full px-5 pb-10 sm:px-8 md:px-12 lg:px-16 md:pb-14">
-          <div className="grid items-end gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="relative z-10 w-full px-5 pb-10 pt-[max(7rem,26svh)] sm:px-8 sm:pt-[30svh] md:px-12 md:pb-14 md:pt-[34svh] lg:px-16">
+          <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
             <div className="space-y-5">
               {series.genres[0] && <p className="font-medium text-gray-200">{series.genres[0]}</p>}
               <h1 className="flex min-h-16 max-w-3xl items-center text-4xl font-black leading-[0.95] tracking-tight sm:min-h-20 sm:text-5xl md:min-h-24 md:text-7xl">
@@ -62,7 +65,10 @@ export default async function SeriesDetailsPage({
                 <span className="text-gray-500">•</span><span>{data.number_of_episodes || 0} Episodes</span>
               </div>
               {data.created_by?.length ? <p className="text-sm text-gray-400">Creator: <span className="text-white">{data.created_by.map((person: any) => person.name).join(", ")}</span></p> : null}
-              <p className="max-w-2xl text-sm leading-6 text-gray-300 sm:text-base">{series.description || "No synopsis is available for this series."}</p>
+              <ExpandableDescription
+                text={series.description || "No synopsis is available for this series."}
+                className="max-w-2xl text-sm leading-6 text-gray-300 sm:text-base"
+              />
               <div className="flex items-center gap-3 pt-1">
                 <a href="#episodes" className="flex h-12 items-center gap-2 rounded-full bg-white px-7 text-base font-bold text-black transition hover:bg-primary hover:text-white"><Play className="h-5 w-5 fill-current" /> Play</a>
                 <MyListButton tmdbId={params.id} type="series" title={series.title} description={series.description} releaseDate={series.releaseDate} rating={Number(series.rating)} backdropUrl={series.backdropUrl} posterUrl={series.posterUrl} />
@@ -70,7 +76,7 @@ export default async function SeriesDetailsPage({
               </div>
             </div>
 
-            <div className="hidden w-full max-w-[320px] justify-self-end rounded-2xl border border-white/10 bg-black/55 p-5 backdrop-blur-md lg:block xl:w-[320px]">
+            <div className="hidden w-full max-w-[320px] justify-self-end rounded-2xl border border-white/10 bg-black/55 p-5 backdrop-blur-md lg:mt-8 lg:block xl:w-[320px]">
               <dl className="space-y-3 text-sm">
                 <div className="flex justify-between border-b border-white/5 pb-3"><dt className="text-gray-500">Status</dt><dd>{data.status || "Unknown"}</dd></div>
                 <div className="flex justify-between border-b border-white/5 pb-3"><dt className="text-gray-500">Language</dt><dd>{data.original_language?.toUpperCase() || "EN"}</dd></div>
@@ -107,17 +113,22 @@ export default async function SeriesDetailsPage({
 
           <EpisodeCarousel>
             {episodes.map((episode: any) => (
-              <a key={episode.id} href={`?season=${activeSeason}&episode=${episode.episode_number}#player`} className="group w-[260px] shrink-0 sm:w-[310px]">
-                <div className={`relative aspect-video overflow-hidden rounded-xl bg-zinc-900 border transition ${activeEpisode === episode.episode_number ? "border-primary" : "border-transparent group-hover:border-white/30"}`}>
-                  <img src={episode.still_path ? `https://image.tmdb.org/t/p/w300${episode.still_path}` : series.backdropUrl} alt="" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent" />
-                  <span className="absolute left-3 top-3 rounded bg-black/65 px-2 py-1 text-xs font-bold">E{episode.episode_number}</span>
-                  {episode.runtime ? <span className="absolute bottom-2 right-2 rounded bg-black/80 px-2 py-1 text-xs font-bold">{episode.runtime}m</span> : null}
-                  <div className="absolute inset-0 flex items-center justify-center opacity-0 transition group-hover:opacity-100"><span className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-black"><Play className="h-5 w-5 fill-current" /></span></div>
-                </div>
-                <h3 className="mt-3 line-clamp-1 text-sm font-bold group-hover:text-primary">{episode.name}</h3>
-                <p className="mt-1 line-clamp-2 text-xs leading-5 text-gray-500">{episode.overview || "Episode details are unavailable."}</p>
-              </a>
+              <div key={episode.id} className="group w-[260px] shrink-0 sm:w-[310px]">
+                <a href={`?season=${activeSeason}&episode=${episode.episode_number}#player`} className="block">
+                  <div className={`relative aspect-video overflow-hidden rounded-xl bg-zinc-900 border transition ${activeEpisode === episode.episode_number ? "border-primary" : "border-transparent group-hover:border-white/30"}`}>
+                    <img src={episode.still_path ? `https://image.tmdb.org/t/p/w300${episode.still_path}` : series.backdropUrl} alt="" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent" />
+                    <span className="absolute left-3 top-3 rounded bg-black/65 px-2 py-1 text-xs font-bold">E{episode.episode_number}</span>
+                    {episode.runtime ? <span className="absolute bottom-2 right-2 rounded bg-black/80 px-2 py-1 text-xs font-bold">{episode.runtime}m</span> : null}
+                    <div className="absolute inset-0 flex items-center justify-center opacity-0 transition group-hover:opacity-100"><span className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-black"><Play className="h-5 w-5 fill-current" /></span></div>
+                  </div>
+                  <h3 className="mt-3 line-clamp-1 text-sm font-bold group-hover:text-primary">{episode.name}</h3>
+                </a>
+                <ExpandableDescription
+                  text={episode.overview || "Episode details are unavailable."}
+                  className="mt-1 text-xs leading-5 text-gray-500"
+                />
+              </div>
             ))}
           </EpisodeCarousel>
         </section>
