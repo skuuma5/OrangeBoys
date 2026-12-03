@@ -2,6 +2,7 @@ import { Content } from "@/types"
 import { Hero } from "@/components/hero"
 import { ContentSection } from "@/components/content-section"
 import { ProviderSection } from "@/components/provider-section"
+import { ProviderContentSections } from "@/components/provider-content-sections"
 import { ContinueWatching } from "@/components/continue-watching"
 import { BecauseYouWatched } from "@/components/because-you-watched"
 import { TopTenSection } from "@/components/top-ten-section"
@@ -14,6 +15,7 @@ import {
   getTopRatedMovies,
   getTopRatedTV,
   getGenreMovies,
+  getProviderContent,
   getTMDBTitleLogo,
   getWatchProviders,
 } from "@/lib/tmdb"
@@ -28,9 +30,10 @@ export default async function Home() {
     topRatedMovies,
     topRatedSeries,
     actionMovies,
-    sciFiMovies,
     horrorMovies,
     comedyMovies,
+    providerMovies,
+    providerSeries,
     watchProviders,
   ] = await Promise.all([
     getTrendingMovies().catch((): Content[] => []),
@@ -41,9 +44,10 @@ export default async function Home() {
     getTopRatedMovies().catch((): Content[] => []),
     getTopRatedTV().catch((): Content[] => []),
     getGenreMovies(28).catch((): Content[] => []),
-    getGenreMovies(878).catch((): Content[] => []),
     getGenreMovies(27).catch((): Content[] => []),
     getGenreMovies(35).catch((): Content[] => []),
+    getProviderContent("8", "movie").catch((): Content[] => []),
+    getProviderContent("8", "tv").catch((): Content[] => []),
     getWatchProviders(),
   ])
 
@@ -59,7 +63,7 @@ export default async function Home() {
     <div className="flex flex-col gap-0">
       <Hero content={featuredContent} items={heroItems} />
 
-      <div className="relative -mt-16 space-y-4 pb-20 lg:-mt-20 lg:space-y-6">
+      <div className="relative z-20 -mt-28 space-y-4 pb-20 sm:-mt-32 lg:-mt-36 lg:space-y-6">
         <ContinueWatching />
         <BecauseYouWatched />
         <ProviderSection initialProviders={watchProviders} />
@@ -137,14 +141,12 @@ export default async function Home() {
           />
         )}
 
-        {/* Sci-Fi & Fantasy */}
-        {sciFiMovies.length > 0 && (
-          <ContentSection
-            title="Sci-Fi & Fantasy"
-            items={sciFiMovies}
-            href="/category/movie/scifi"
-          />
-        )}
+        <ProviderContentSections
+          initialMovies={providerMovies}
+          initialProviderId="8"
+          initialSeries={providerSeries}
+          providers={watchProviders}
+        />
 
         {/* Horror & Thriller */}
         {horrorMovies.length > 0 && (

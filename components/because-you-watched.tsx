@@ -2,38 +2,61 @@ import { getServerSession } from "next-auth"
 import { authOptions } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
 import { getMovieRecommendations, getTVRecommendations } from "@/lib/tmdb"
-import { ContentSection } from "./content-section"
+import { BecauseYouWatchedClient } from "./because-you-watched-client"
+import type { Content } from "@/types"
 
 export async function BecauseYouWatched() {
   const session = await getServerSession(authOptions)
   if (!session?.user?.id) return null
 
-  const latest = await prisma.history.findFirst({
-    where: { userId: session.user.id },
+  const history = await prisma.history.findMany({
+    where: {
+      userId: session.user.id,
+      content: { tmdbId: { not: null } },
+    },
     include: { content: true },
     orderBy: { updatedAt: "desc" },
+    take: 30,
   })
-  if (!latest?.content?.tmdbId) return null
 
-  const items =
-    latest.content.type === "series" || latest.content.type === "anime"
-      ? await getTVRecommendations(latest.content.tmdbId).catch(() => [])
-      : await getMovieRecommendations(latest.content.tmdbId).catch(() => [])
+  const seen = new Set<string>()
+  const watchedTitles = history.flatMap((entry) => {
+    const tmdbId = entry.content.tmdbId
+    if (!tmdbId) return []
 
-  if (items.length === 0) return null
+    const key = `${entry.content.type}:${tmdbId}`
+    if (seen.has(key)) return []
+    seen.add(key)
+
+    return [{
+      historyId: entry.id,
+      tmdbId,
+      title: entry.content.title,
+      type: entry.content.type as "movie" | "series" | "anime",
+    }]
+  })
+
+  const latest = watchedTitles[0]
+  if (!latest) return null
+
+  let initialItems: Content[] = []
+  let initialError: string | null = null
+  try {
+    initialItems = (
+      latest.type === "series" || latest.type === "anime"
+        ? await getTVRecommendations(latest.tmdbId)
+        : await getMovieRecommendations(latest.tmdbId)
+    ).slice(0, 12)
+  } catch (error) {
+    console.error("Could not load initial watch-history recommendations:", error)
+    initialError = "Could not load recommendations. Please try another title."
+  }
 
   return (
-    <div className="space-y-1">
-      <div className="w-full px-5 pt-5 sm:px-8 md:px-12 lg:px-16">
-        <h2 className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xl font-bold tracking-tight text-white sm:text-2xl">
-          <span className="h-6 w-1.5 shrink-0 rounded-full bg-primary" />
-          <span className="shrink-0">Because you watched</span>
-          <span className="min-w-0 max-w-full truncate text-primary sm:max-w-[440px]">
-            {latest.content.title}
-          </span>
-        </h2>
-      </div>
-      <ContentSection title="" items={items.slice(0, 12)} />
-    </div>
+    <BecauseYouWatchedClient
+      watchedTitles={watchedTitles}
+      initialItems={initialItems}
+      initialError={initialError}
+    />
   )
 }

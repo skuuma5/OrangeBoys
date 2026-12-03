@@ -76,3 +76,20 @@
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+.provider-catalog__ambient {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(196, 74, 20, 0.32), transparent 56%),
+    linear-gradient(180deg, #100804 0%, #080605 60%, #050505 100%);
+}
+
+.provider-catalog__ambient > .provider-catalog__liquid {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.provider-catalog__liquid {
+  z-index: 0;
+}

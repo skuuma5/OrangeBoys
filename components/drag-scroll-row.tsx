@@ -15,7 +15,7 @@ export function DragScrollRow({
     <div
       ref={ref}
       {...dragProps}
-      className={`${className} overflow-x-auto overflow-y-hidden select-none ${
+      className={`${className} overflow-x-auto overflow-y-clip select-none ${
         isDragging ? "cursor-grabbing" : "cursor-grab"
       }`}
     >

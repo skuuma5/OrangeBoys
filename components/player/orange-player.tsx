@@ -47,6 +47,13 @@ interface OrangePlayerProps {
   liveQuery?: LiveMediaQuery;
   onSwitchToExternalServer?: () => void;
   externalServerLabel?: string;
+  onProgressUpdate?: (
+    currentTimeSeconds: number,
+    durationSeconds: number,
+    season?: number,
+    episode?: number,
+    force?: boolean
+  ) => void;
 }
 
 const NEXT_EPISODE_COUNTDOWN_SEC = 5;
@@ -57,6 +64,7 @@ export function OrangePlayer({
   liveQuery,
   onSwitchToExternalServer,
   externalServerLabel,
+  onProgressUpdate,
 }: OrangePlayerProps) {
   const [activeLiveQuery, setActiveLiveQuery] = React.useState<
     LiveMediaQuery | undefined
@@ -278,6 +286,69 @@ export function OrangePlayer({
   const bufferedTime = isLiveMode
     ? live.bufferedTime
     : Math.min(activeDuration, currentTime + 180);
+
+  const lastReportedProgressRef = React.useRef({
+    key: "",
+    currentTime: 0,
+  });
+  React.useEffect(() => {
+    if (
+      !isLiveMode ||
+      !activeLiveQuery ||
+      !onProgressUpdate ||
+      live.status !== "ready" ||
+      !Number.isFinite(live.duration) ||
+      live.duration <= 0 ||
+      !Number.isFinite(currentTime) ||
+      currentTime <= 0
+    ) {
+      return;
+    }
+
+    const key =
+      metadata.mediaType === "series"
+        ? `${activeLiveQuery.tmdbId}:${activeSeason}:${activeEpisode}`
+        : `${activeLiveQuery.tmdbId}:movie`;
+    const previous = lastReportedProgressRef.current;
+    if (previous.key !== key) {
+      lastReportedProgressRef.current = { key, currentTime };
+      return;
+    }
+    const force = !isPlaying;
+    const movedBackward = currentTime < previous.currentTime;
+    if (
+      currentTime <= previous.currentTime &&
+      !movedBackward
+    ) {
+      return;
+    }
+    if (
+      !force &&
+      !movedBackward &&
+      currentTime - previous.currentTime < 10
+    ) {
+      return;
+    }
+
+    lastReportedProgressRef.current = { key, currentTime };
+    onProgressUpdate(
+      currentTime,
+      live.duration,
+      metadata.mediaType === "series" ? activeSeason : undefined,
+      metadata.mediaType === "series" ? activeEpisode : undefined,
+      force
+    );
+  }, [
+    activeEpisode,
+    activeLiveQuery,
+    activeSeason,
+    currentTime,
+    isLiveMode,
+    isPlaying,
+    live.duration,
+    metadata.mediaType,
+    onProgressUpdate,
+  ]);
 
   const effectiveSeasons = React.useMemo(() => {
     if (isLiveMode && liveSeasons.length > 0) return liveSeasons;

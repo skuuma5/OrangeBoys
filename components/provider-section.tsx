@@ -96,7 +96,7 @@ export function ProviderSection({
   }
 
   return (
-    <section className="group/provider relative w-full py-6 lg:py-8">
+    <section className="group/provider relative z-20 w-full py-6 lg:py-8">
       <h2 className="mb-5 flex items-center gap-2 px-5 text-xl font-bold tracking-tight text-white sm:px-8 md:px-12 lg:px-16">
         <span className="h-6 w-1.5 rounded-full bg-primary" />
         Browse by Provider
@@ -116,7 +116,7 @@ export function ProviderSection({
         <div
           ref={scrollerRef}
           {...dragProps}
-          className={`hide-scrollbar flex gap-4 overflow-x-auto overflow-y-hidden px-5 pb-1 select-none sm:gap-5 sm:px-8 md:px-12 lg:px-16 ${
+          className={`hide-scrollbar flex gap-4 overflow-x-auto overflow-y-hidden px-5 py-2 select-none sm:gap-5 sm:px-8 md:px-12 lg:px-16 ${
             isDragging ? "cursor-grabbing" : "cursor-grab"
           }`}
         >
@@ -125,7 +125,7 @@ export function ProviderSection({
               key={provider.id}
               href={`/provider/${provider.id}?name=${encodeURIComponent(provider.name)}`}
               aria-label={`Browse ${provider.name}`}
-              className="group flex w-[76px] shrink-0 flex-col items-center gap-2 sm:w-[86px]"
+              className="group relative z-10 flex w-[76px] shrink-0 flex-col items-center gap-2 hover:z-20 sm:w-[86px]"
             >
               <ProviderLogo name={provider.name} logoUrl={provider.logoUrl} />
               <span className="w-full truncate text-center text-[11px] font-medium text-white/70 transition-colors group-hover:text-white">

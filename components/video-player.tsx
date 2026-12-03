@@ -63,6 +63,7 @@ export function VideoPlayer({ title, onClose, embedUrl, fallbackEmbedUrls = [], 
   const [sourceIndex, setSourceIndex] = React.useState(0)
   const [loadedSource, setLoadedSource] = React.useState<string | null>(null)
   const [showAllServers, setShowAllServers] = React.useState(false)
+  const lastProgressSaveRef = React.useRef({ key: "", currentTime: 0 })
   const canUseOrangePlayer = ENABLE_ORANGEBOYS_PLAYER && Boolean(history?.tmdbId)
   const [useCustomPlayer, setUseCustomPlayer] = React.useState(canUseOrangePlayer)
   const [enrichedMeta, setEnrichedMeta] = React.useState<Partial<PlayerMediaMetadata> | null>(null)
@@ -119,9 +120,64 @@ export function VideoPlayer({ title, onClose, embedUrl, fallbackEmbedUrls = [], 
     fetch("/api/history", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...history, progress: history.season || history.episode ? 10 : 1 }),
-    }).catch(() => {})
+      body: JSON.stringify({ ...history, progress: 1, initializeOnly: true }),
+    }).then((response) => {
+      if (!response.ok) {
+        console.error("Could not initialize watch history:", response.status)
+      }
+    }).catch((error: unknown) => {
+      console.error("Could not initialize watch history:", error)
+    })
   }, [embedUrl, history])
+
+  const handleProgressUpdate = React.useCallback(
+    (
+      currentTimeSeconds: number,
+      durationSeconds: number,
+      season?: number,
+      episode?: number,
+      force = false
+    ) => {
+      if (!history || durationSeconds <= 0 || currentTimeSeconds <= 0) return
+
+      const key = `${history.tmdbId}:${season ?? "movie"}:${episode ?? ""}`
+      const previous = lastProgressSaveRef.current
+      const movedBackward =
+        previous.key === key && currentTimeSeconds < previous.currentTime
+      if (
+        previous.key === key &&
+        ((currentTimeSeconds <= previous.currentTime && !movedBackward) ||
+          (!force &&
+            !movedBackward &&
+            currentTimeSeconds - previous.currentTime < 10))
+      ) {
+        return
+      }
+
+      lastProgressSaveRef.current = { key, currentTime: currentTimeSeconds }
+      const progress = Math.max(
+        1,
+        Math.min(100, Math.floor((currentTimeSeconds / durationSeconds) * 100))
+      )
+      fetch("/api/history", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...history,
+          progress,
+          season: season ?? history.season,
+          episode: episode ?? history.episode,
+        }),
+      }).then((response) => {
+        if (!response.ok) {
+          console.error("Could not save watch progress:", response.status)
+        }
+      }).catch((error: unknown) => {
+        console.error("Could not save watch progress:", error)
+      })
+    },
+    [history]
+  )
 
   const handleMouseMove = () => {
     setShowControls(true)
@@ -150,6 +206,7 @@ export function VideoPlayer({ title, onClose, embedUrl, fallbackEmbedUrls = [], 
           <OrangePlayer
             metadata={customMetadata}
             liveQuery={liveQuery}
+            onProgressUpdate={handleProgressUpdate}
             onSwitchToExternalServer={
               sources.length > 0
                 ? () => {
