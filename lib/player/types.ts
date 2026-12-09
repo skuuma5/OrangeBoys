@@ -61,7 +61,7 @@ export interface ValidatedSource {
 export interface SafeRequestOptions {
   method?: "GET" | "HEAD" | "POST";
   headers?: Record<string, string>;
-  body?: string;
+  body?: string | Buffer;
   timeoutMs?: number;
   maxBytes?: number;
   maxRedirects?: number;

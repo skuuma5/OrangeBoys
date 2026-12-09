@@ -107,7 +107,7 @@ export function ProviderSection({
             type="button"
             aria-label="Scroll providers left"
             onClick={() => scroll("left")}
-            className="pointer-events-auto absolute left-0 top-0 z-20 hidden h-full w-12 items-center justify-center bg-gradient-to-r from-black to-transparent text-white opacity-0 transition-opacity duration-200 hover:opacity-100 group-hover/provider:flex group-hover/provider:opacity-100 md:w-16"
+            className="pointer-events-auto absolute left-0 top-0 z-20 hidden h-full w-12 items-center justify-center bg-transparent text-white opacity-0 transition-opacity duration-200 hover:opacity-100 group-hover/provider:flex group-hover/provider:opacity-100 md:w-16"
           >
             <ChevronLeft className="h-8 w-8 drop-shadow-lg" />
           </button>
@@ -140,7 +140,7 @@ export function ProviderSection({
             type="button"
             aria-label="Scroll providers right"
             onClick={() => scroll("right")}
-            className="pointer-events-none absolute right-0 top-0 z-20 flex h-full w-12 items-center justify-center bg-gradient-to-l from-black to-transparent text-white opacity-0 transition-opacity duration-200 group-hover/provider:pointer-events-auto group-hover/provider:opacity-100 md:w-16"
+            className="pointer-events-none absolute right-0 top-0 z-20 flex h-full w-12 items-center justify-center bg-transparent text-white opacity-0 transition-opacity duration-200 group-hover/provider:pointer-events-auto group-hover/provider:opacity-100 md:w-16"
           >
             <ChevronRight className="h-8 w-8 drop-shadow-lg" />
           </button>

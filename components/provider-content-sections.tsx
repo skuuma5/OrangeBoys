@@ -68,6 +68,7 @@ function ProviderContentRow({
   const [loading, setLoading] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
   const [retryCount, setRetryCount] = React.useState(0)
+  const [providerMenuOpen, setProviderMenuOpen] = React.useState(false)
   const selectedProvider = providers.find((provider) => provider.id === providerId) ?? providers[0]
   const { ref: scrollerRef, isDragging, dragProps } = useDragScroll<HTMLDivElement>()
 
@@ -135,7 +136,7 @@ function ProviderContentRow({
         <h2 className="text-xl font-bold tracking-tight text-white sm:text-2xl">
           {title}
         </h2>
-        <DropdownMenu>
+        <DropdownMenu onOpenChange={setProviderMenuOpen}>
           <DropdownMenuTrigger asChild>
             <button
               aria-label={`Choose provider for ${menuName}`}
@@ -143,15 +144,19 @@ function ProviderContentRow({
               type="button"
             >
               <span className="truncate">{selectedProvider.name}</span>
-              <ChevronDown className="h-4 w-4 shrink-0" />
+              <ChevronDown
+                className={`h-4 w-4 shrink-0 transition-transform duration-200 ${
+                  providerMenuOpen ? "rotate-180" : ""
+                }`}
+              />
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent
             align="start"
-            className="min-w-[220px] overflow-y-auto overscroll-contain"
+            className="hide-scrollbar min-w-[220px] overflow-y-auto overscroll-contain"
             style={{
               maxHeight:
-                "min(70vh, var(--radix-dropdown-menu-content-available-height, 70vh))",
+                "min(13rem, var(--radix-dropdown-menu-content-available-height, 13rem))",
               overflowY: "auto",
               overscrollBehavior: "contain",
             }}
@@ -203,7 +208,7 @@ function ProviderContentRow({
         <div className="relative">
           <button
             aria-label={`Scroll ${title} ${selectedProvider.name} left`}
-            className="absolute left-0 top-0 z-20 hidden h-full w-12 items-center justify-center bg-gradient-to-r from-black via-black/80 to-transparent text-white opacity-0 transition-opacity hover:opacity-100 group-hover/provider-row:flex md:w-16"
+            className="absolute left-0 top-0 z-20 hidden h-full w-12 items-center justify-center bg-transparent text-white opacity-0 transition-opacity hover:opacity-100 group-hover/provider-row:flex md:w-16"
             onClick={() => scroll("left")}
             type="button"
           >
@@ -218,16 +223,16 @@ function ProviderContentRow({
           >
             {items.map((item) => (
               <div
-                className="relative z-10 w-[150px] shrink-0 transition-all hover:z-30 sm:w-[180px] md:w-[210px] lg:w-[230px] xl:w-[250px]"
+                className="relative z-10 w-[280px] shrink-0 transition-all hover:z-30 sm:w-[320px] md:w-[330px] lg:w-[350px] xl:w-[360px]"
                 key={item.id}
               >
-                <ContentCard content={item} />
+                <ContentCard content={item} variant="provider" />
               </div>
             ))}
           </div>
           <button
             aria-label={`Scroll ${title} ${selectedProvider.name} right`}
-            className="absolute right-0 top-0 z-20 flex h-full w-12 items-center justify-center bg-gradient-to-l from-black via-black/80 to-transparent text-white opacity-0 transition-opacity hover:opacity-100 group-hover/provider-row:opacity-100 md:w-16"
+            className="absolute right-0 top-0 z-20 flex h-full w-12 items-center justify-center bg-transparent text-white opacity-0 transition-opacity hover:opacity-100 group-hover/provider-row:opacity-100 md:w-16"
             onClick={() => scroll("right")}
             type="button"
           >

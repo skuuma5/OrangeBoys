@@ -10,6 +10,8 @@ import Link from "next/link"
 import { getTVPlayerSources } from "@/lib/player-sources"
 import { CommentsSection } from "@/components/comments-section"
 import { ExpandableDescription } from "@/components/expandable-description"
+import { HeroBackdropStage } from "@/components/hero-backdrop"
+import { PageEdgeBlur } from "@/components/page-edge-blur"
 
 export default async function AnimeDetailsPage({
   params,
@@ -33,14 +35,16 @@ export default async function AnimeDetailsPage({
   const playerUrl = playerSources[0].url
 
   return (
-    <div className="min-h-screen bg-black text-white">
+    <div className="min-h-screen text-white">
       {/* Cinematic Hero */}
       <section className="relative min-h-[88svh] w-full sm:min-h-[90svh] lg:min-h-[92svh]">
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-[88svh] min-h-[640px] overflow-hidden sm:h-[90svh] lg:h-[92svh]">
-          <img src={anime.backdropUrl} alt="" className="absolute inset-0 h-full w-full object-cover object-center" />
-          <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(0,0,0,0.72)_0%,rgba(0,0,0,0.38)_36%,rgba(0,0,0,0.08)_65%,transparent_100%)]" />
-          <div className="absolute inset-0 bg-[linear-gradient(to_top,rgba(0,0,0,1)_0%,rgba(0,0,0,0.65)_22%,transparent_55%)]" />
-          <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/30 to-transparent" />
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-[88svh] min-h-[640px] sm:h-[90svh] lg:h-[92svh]">
+          <HeroBackdropStage
+            slides={[anime]}
+            activeIndex={0}
+            activeContent={anime}
+            sideGradientClass="bg-[linear-gradient(to_right,rgba(0,0,0,0.72)_0%,rgba(0,0,0,0.38)_36%,rgba(0,0,0,0.08)_65%,transparent_100%)]"
+          />
         </div>
 
         <div className="relative z-10 w-full px-5 pb-10 pt-[max(7rem,26svh)] sm:px-8 sm:pt-[30svh] md:px-12 md:pb-14 md:pt-[34svh] lg:px-16">
@@ -127,7 +131,8 @@ export default async function AnimeDetailsPage({
       </section>
 
       {/* Main Content Area */}
-      <div className="w-full px-5 sm:px-8 md:px-12 lg:px-16">
+      <div className="relative z-10 w-full px-5 sm:px-8 md:px-12 lg:px-16">
+        <PageEdgeBlur />
         {/* Episodes Section */}
         <section id="episodes" className="scroll-mt-28 py-10">
           <div className="mb-6 flex flex-wrap items-center justify-between gap-4">

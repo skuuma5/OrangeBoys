@@ -148,7 +148,7 @@ export function CustomSelect({
           role="listbox"
           aria-label={ariaLabel}
           className={cn(
-            "hide-scrollbar absolute left-0 z-50 mt-1.5 max-h-60 min-w-full w-max max-w-[260px] overflow-y-auto rounded-xl border border-white/15 bg-zinc-950/95 p-1 text-white shadow-2xl backdrop-blur-xl",
+            "hide-scrollbar absolute left-0 z-50 mt-1.5 max-h-60 min-w-full w-max max-w-[260px] overflow-x-hidden overflow-y-auto rounded-xl border border-white/15 bg-zinc-950/95 p-1 text-white shadow-2xl backdrop-blur-xl",
             menuClassName
           )}
         >
@@ -164,7 +164,7 @@ export function CustomSelect({
                 onMouseEnter={() => setHighlightedIndex(idx)}
                 onClick={() => selectOption(opt)}
                 className={cn(
-                  "flex cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-2 text-xs sm:text-sm transition-colors",
+                  "flex min-w-0 cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-2 text-xs transition-colors sm:text-sm",
                   isSelected
                     ? "bg-[#F77700]/20 font-semibold text-white"
                     : isHighlighted
@@ -172,7 +172,7 @@ export function CustomSelect({
                       : "text-white/80 hover:bg-white/10 hover:text-white"
                 )}
               >
-                <span className="truncate">{opt.label}</span>
+                <span className="min-w-0 truncate">{opt.label}</span>
                 {isSelected && (
                   <Check className="h-3.5 w-3.5 shrink-0 text-[#F77700]" />
                 )}

@@ -51,7 +51,7 @@ export function ContentSection({ title, items, href }: ContentSectionProps) {
           type="button"
           aria-label={`Scroll ${title} left`}
           onClick={() => scroll("left")}
-          className="absolute left-0 top-0 z-20 hidden h-full w-12 items-center justify-center bg-gradient-to-r from-black via-black/80 to-transparent text-white opacity-0 transition-opacity duration-200 hover:opacity-100 group-hover/section:flex md:w-16"
+          className="absolute left-0 top-0 z-20 hidden h-full w-12 items-center justify-center bg-transparent text-white opacity-0 transition-opacity duration-200 hover:opacity-100 group-hover/section:flex md:w-16"
         >
           <ChevronLeft className="h-8 w-8 drop-shadow-lg" />
         </button>
@@ -64,7 +64,7 @@ export function ContentSection({ title, items, href }: ContentSectionProps) {
           }`}
         >
           {items.map((item) => (
-            <div key={item.id} className="relative z-10 w-[150px] shrink-0 transition-all hover:z-30 sm:w-[180px] md:w-[210px] lg:w-[230px] xl:w-[250px]">
+            <div key={item.id} className="relative z-10 w-[150px] shrink-0 transition-all hover:z-30 sm:w-[175px] md:w-[200px]">
               <ContentCard content={item} />
             </div>
           ))}
@@ -74,7 +74,7 @@ export function ContentSection({ title, items, href }: ContentSectionProps) {
           type="button"
           aria-label={`Scroll ${title} right`}
           onClick={() => scroll("right")}
-          className="absolute right-0 top-0 z-20 flex h-full w-12 items-center justify-center bg-gradient-to-l from-black via-black/80 to-transparent text-white opacity-0 transition-opacity duration-200 hover:opacity-100 group-hover/section:opacity-100 md:w-16"
+          className="absolute right-0 top-0 z-20 flex h-full w-12 items-center justify-center bg-transparent text-white opacity-0 transition-opacity duration-200 hover:opacity-100 group-hover/section:opacity-100 md:w-16"
         >
           <ChevronRight className="h-8 w-8 drop-shadow-lg" />
         </button>

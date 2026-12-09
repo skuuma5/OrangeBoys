@@ -9,7 +9,27 @@ interface AmbientBackdropProps {
   fadeBottom?: boolean;
 }
 
-function getDominantColor(image: HTMLImageElement): [number, number, number] {
+type AmbientPalette = {
+  primary: [number, number, number];
+  secondary: [number, number, number];
+  tertiary: [number, number, number];
+};
+
+const DEFAULT_PALETTE: AmbientPalette = {
+  primary: [48, 36, 32],
+  secondary: [36, 28, 28],
+  tertiary: [28, 24, 26],
+};
+
+function bucketToRgb(bucket: number): [number, number, number] {
+  return [
+    (((bucket >> 8) & 0xf) << 4) + 8,
+    (((bucket >> 4) & 0xf) << 4) + 8,
+    ((bucket & 0xf) << 4) + 8,
+  ];
+}
+
+function getDominantPalette(image: HTMLImageElement): AmbientPalette {
   const canvas = document.createElement("canvas");
   const context = canvas.getContext("2d", { willReadFrequently: true });
 
@@ -28,29 +48,45 @@ function getDominantColor(image: HTMLImageElement): [number, number, number] {
     const red = pixels[index];
     const green = pixels[index + 1];
     const blue = pixels[index + 2];
+    const max = Math.max(red, green, blue);
+    const min = Math.min(red, green, blue);
     const brightness = (red + green + blue) / 3;
 
-    if (pixels[index + 3] < 128 || brightness < 20 || brightness > 238) {
+    if (pixels[index + 3] < 128 || brightness < 18 || brightness > 240) {
       continue;
     }
 
+    const saturation = max === 0 ? 0 : (max - min) / max;
+    const weight = 1 + saturation * 3.5;
     const key = ((red >> 4) << 8) | ((green >> 4) << 4) | (blue >> 4);
-    buckets.set(key, (buckets.get(key) || 0) + 1);
+    buckets.set(key, (buckets.get(key) || 0) + weight);
   }
 
   if (buckets.size === 0) {
-    return [24, 24, 24];
+    return DEFAULT_PALETTE;
   }
 
-  const [dominantBucket] = Array.from(buckets.entries()).reduce((dominant, entry) =>
-    entry[1] > dominant[1] ? entry : dominant
-  );
+  const sorted = Array.from(buckets.entries()).sort((a, b) => b[1] - a[1]);
+  const primary = bucketToRgb(sorted[0][0]);
 
-  return [
-    (((dominantBucket >> 8) & 0xf) << 4) + 8,
-    (((dominantBucket >> 4) & 0xf) << 4) + 8,
-    ((dominantBucket & 0xf) << 4) + 8,
-  ];
+  const secondaryEntry = sorted.find(([bucket]) => {
+    const [r, g, b] = bucketToRgb(bucket);
+    return Math.abs(r - primary[0]) + Math.abs(g - primary[1]) + Math.abs(b - primary[2]) > 80;
+  });
+  const secondary = secondaryEntry ? bucketToRgb(secondaryEntry[0]) : primary;
+
+  const tertiaryEntry = sorted.find(([bucket]) => {
+    const [r, g, b] = bucketToRgb(bucket);
+    const diff1 = Math.abs(r - primary[0]) + Math.abs(g - primary[1]) + Math.abs(b - primary[2]);
+    const diff2 = Math.abs(r - secondary[0]) + Math.abs(g - secondary[1]) + Math.abs(b - secondary[2]);
+    return diff1 > 80 && diff2 > 80;
+  });
+
+  return {
+    primary,
+    secondary,
+    tertiary: tertiaryEntry ? bucketToRgb(tertiaryEntry[0]) : secondary,
+  };
 }
 
 /**
@@ -64,9 +100,7 @@ export function AmbientBackdrop({
 }: AmbientBackdropProps) {
   const slides = React.useMemo(() => items.slice(0, 7), [items]);
   const [internalIndex, setInternalIndex] = React.useState(0);
-  const [dominantColor, setDominantColor] = React.useState<[number, number, number]>([
-    24, 24, 24,
-  ]);
+  const [palette, setPalette] = React.useState<AmbientPalette>(DEFAULT_PALETTE);
 
   React.useEffect(() => {
     if (typeof activeIndex === "number" || slides.length < 2) return;
@@ -85,7 +119,7 @@ export function AmbientBackdrop({
 
   React.useEffect(() => {
     if (!posterUrl) {
-      setDominantColor([24, 24, 24]);
+      setPalette(DEFAULT_PALETTE);
       return;
     }
 
@@ -96,16 +130,16 @@ export function AmbientBackdrop({
       if (cancelled) return;
 
       try {
-        setDominantColor(getDominantColor(image));
+        setPalette(getDominantPalette(image));
       } catch (error) {
         console.warn("Could not extract the poster's dominant color:", error);
-        setDominantColor([24, 24, 24]);
+        setPalette(DEFAULT_PALETTE);
       }
     };
     image.onerror = () => {
       if (cancelled) return;
       console.warn(`Could not load poster for ambient background: ${posterUrl}`);
-      setDominantColor([24, 24, 24]);
+      setPalette(DEFAULT_PALETTE);
     };
     image.src = posterUrl;
 
@@ -118,33 +152,55 @@ export function AmbientBackdrop({
 
   if (!current) return null;
 
-  const [red, green, blue] = dominantColor.map((channel) =>
-    Math.round(channel * 0.34)
-  );
+  const [r1, g1, b1] = palette.primary;
+  const [r2, g2, b2] = palette.secondary;
+  const [r3, g3, b3] = palette.tertiary;
 
-  const backgroundStyle: React.CSSProperties = {
-    backgroundColor: `rgb(${red}, ${green}, ${blue})`,
-    backgroundImage:
-      "linear-gradient(to bottom, rgba(5,5,5,0.08) 0%, rgba(5,5,5,0.74) 72%, #050505 100%)",
-    transition: "background-color 900ms ease",
-    ...(fadeBottom
-      ? {
-          maskImage:
-            "linear-gradient(to bottom, black 55%, rgba(0,0,0,0.45) 82%, transparent 100%)",
-          WebkitMaskImage:
-            "linear-gradient(to bottom, black 55%, rgba(0,0,0,0.45) 82%, transparent 100%)",
-        }
-      : {}),
-  };
+  const baseRed = Math.round(r1 * 0.24);
+  const baseGreen = Math.round(g1 * 0.24);
+  const baseBlue = Math.round(b1 * 0.24);
 
   return (
     <div
-      style={backgroundStyle}
-      className="pointer-events-none fixed inset-0 -z-20 h-[100dvh] w-screen overflow-hidden"
+      aria-hidden="true"
+      className="pointer-events-none fixed inset-0 -z-20 overflow-hidden"
+      style={{
+        backgroundColor: `rgb(${baseRed}, ${baseGreen}, ${baseBlue})`,
+        transition: "background-color 1100ms ease",
+        ...(fadeBottom
+          ? {
+            maskImage:
+              "linear-gradient(to bottom, black 60%, rgba(0,0,0,0.55) 86%, transparent 100%)",
+            WebkitMaskImage:
+              "linear-gradient(to bottom, black 60%, rgba(0,0,0,0.55) 86%, transparent 100%)",
+          }
+          : {}),
+      }}
     >
-      {fadeBottom && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-black via-black/75 to-transparent" />
-      )}
+      {/* Large full-viewport overlapping blurred ambient color washes */}
+      <div
+        className="absolute -left-[20%] -top-[20%] h-[85vh] w-[90vw] rounded-full blur-[120px] will-change-[background-color]"
+        style={{
+          backgroundColor: `rgba(${r1}, ${g1}, ${b1}, 0.52)`,
+          transition: "background-color 1100ms ease",
+        }}
+      />
+      <div
+        className="absolute -right-[15%] top-[10%] h-[85vh] w-[85vw] rounded-full blur-[130px] will-change-[background-color]"
+        style={{
+          backgroundColor: `rgba(${r2}, ${g2}, ${b2}, 0.44)`,
+          transition: "background-color 1100ms ease",
+        }}
+      />
+      <div
+        className="absolute -bottom-[25%] left-[10%] h-[80vh] w-[95vw] rounded-full blur-[140px] will-change-[background-color]"
+        style={{
+          backgroundColor: `rgba(${r3}, ${g3}, ${b3}, 0.42)`,
+          transition: "background-color 1100ms ease",
+        }}
+      />
+      {/* Subtle dark contrast veil to keep text and cards readable without crushing the color */}
+      <div className="absolute inset-0 bg-gradient-to-b from-black/25 via-black/35 to-black/55" />
     </div>
   );
 }

@@ -103,19 +103,17 @@ export function ContinueWatchingRow({
         </p>
       )}
 
-      <DragScrollRow className="flex w-full snap-x snap-mandatory gap-4 pb-4 hide-scrollbar sm:gap-5">
+      <DragScrollRow className="flex gap-4 pb-4 hide-scrollbar sm:gap-5">
         {items.map((item) => (
           <article
             key={item.id}
-            className="group relative w-full shrink-0 snap-start sm:w-[calc((100%-1.25rem)/2)] lg:w-[calc((100%-2.5rem)/3)]"
+            className="group relative w-[280px] shrink-0 sm:w-[320px] lg:w-[350px]"
           >
             <div className="relative aspect-video overflow-hidden rounded-xl bg-zinc-900 shadow-xl">
               <img
                 src={item.image}
                 alt={item.title}
-                className={`h-full w-full object-cover transition-transform duration-500 ${
-                  isEditing ? "" : "group-hover:scale-105"
-                }`}
+                className="h-full w-full object-cover"
               />
               <div
                 className={`absolute inset-0 transition-colors ${

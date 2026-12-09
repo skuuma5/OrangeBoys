@@ -25,15 +25,15 @@ export function HeroBackdropStage({
 }: HeroBackdropStageProps) {
   return (
     <>
-      <AmbientBackdrop items={slides} activeIndex={activeIndex} fadeBottom />
+      <AmbientBackdrop items={slides} activeIndex={activeIndex} />
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
         <div
           className="absolute inset-0"
           style={{
             maskImage:
-              "linear-gradient(to bottom, black 0%, black 60%, rgba(0,0,0,0.78) 76%, rgba(0,0,0,0.34) 89%, transparent 100%)",
+              "linear-gradient(to bottom, black 0%, black 42%, rgba(0,0,0,0.75) 62%, rgba(0,0,0,0.32) 78%, transparent 90%, transparent 100%)",
             WebkitMaskImage:
-              "linear-gradient(to bottom, black 0%, black 60%, rgba(0,0,0,0.78) 76%, rgba(0,0,0,0.34) 89%, transparent 100%)",
+              "linear-gradient(to bottom, black 0%, black 42%, rgba(0,0,0,0.75) 62%, rgba(0,0,0,0.32) 78%, transparent 90%, transparent 100%)",
           }}
         >
           <AnimatePresence mode="sync" initial={false}>
@@ -50,19 +50,27 @@ export function HeroBackdropStage({
           </AnimatePresence>
         </div>
 
-        {/* Soft bottom atmospheric blur transition (CineJoy-style edge melt) */}
+        {/* Soft bottom atmospheric blur transition feathered to transparent well before the bottom edge */}
         <div
-          className="absolute inset-x-0 bottom-0 h-[34%] backdrop-blur-[10px]"
+          className="absolute inset-x-0 bottom-0 h-[44%] backdrop-blur-[20px]"
           style={{
             maskImage:
-              "linear-gradient(to top, black 0%, rgba(0,0,0,0.7) 42%, transparent 100%)",
+              "linear-gradient(to top, transparent 0%, transparent 14%, rgba(0,0,0,0.85) 34%, rgba(0,0,0,0.85) 56%, rgba(0,0,0,0.38) 80%, transparent 100%)",
             WebkitMaskImage:
-              "linear-gradient(to top, black 0%, rgba(0,0,0,0.7) 42%, transparent 100%)",
+              "linear-gradient(to top, transparent 0%, transparent 14%, rgba(0,0,0,0.85) 34%, rgba(0,0,0,0.85) 56%, rgba(0,0,0,0.38) 80%, transparent 100%)",
           }}
         />
 
-        <div className={`absolute inset-0 ${sideGradientClass}`} />
-        <div className="absolute inset-x-0 bottom-0 h-[52%] bg-[linear-gradient(to_top,#050505_0%,rgba(5,5,5,0.92)_16%,rgba(5,5,5,0.62)_40%,rgba(5,5,5,0.22)_72%,transparent_100%)]" />
+        <div
+          className={`absolute inset-0 ${sideGradientClass}`}
+          style={{
+            maskImage:
+              "linear-gradient(to bottom, black 0%, black 52%, rgba(0,0,0,0.45) 76%, transparent 90%, transparent 100%)",
+            WebkitMaskImage:
+              "linear-gradient(to bottom, black 0%, black 52%, rgba(0,0,0,0.45) 76%, transparent 90%, transparent 100%)",
+          }}
+        />
+        <div className="absolute inset-x-0 bottom-0 h-[46%] bg-[linear-gradient(to_top,transparent_0%,transparent_12%,rgba(5,5,5,0.28)_34%,rgba(5,5,5,0.14)_66%,transparent_100%)]" />
         <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/25 to-transparent" />
       </div>
     </>

@@ -1,3 +1,5 @@
+import type { Content } from "@/types";
+
 const TMDB_API_KEY = process.env.TMDB_API_KEY;
 const TMDB_API_TOKEN = process.env.TMDB_API_TOKEN;
 const TMDB_BASE_URL = "https://api.themoviedb.org/3";
@@ -145,7 +147,7 @@ export function getTMDBImageUrl(path: string | null, size: "poster" | "backdrop"
   if (!path) return "https://images.unsplash.com/photo-1594908900066-3f47337549d8?q=80&w=2070&auto=format&fit=crop";
 
   const sizes = {
-    poster: "w500",
+    poster: "w780",
     backdrop: "w1280",
     original: "original",
   };
@@ -208,6 +210,28 @@ export async function getPopularAnime() {
     page: "1",
   });
   return data.results.map((item: any) => mapTMDBContent(item, "anime"));
+}
+
+export async function getAnimeByGenre(genreId: string) {
+  const isRomance = genreId === "10749";
+  const data = await fetchTMDB("/discover/tv", {
+    language: "en-US",
+    sort_by: "popularity.desc",
+    with_genres: isRomance ? "16" : `16,${genreId}`,
+    with_origin_country: "JP",
+    "vote_count.gte": "50",
+    ...(isRomance ? { with_keywords: "9840" } : {}),
+    page: "1",
+  });
+
+  const results: Content[] = (data.results || []).map((item: any) => mapTMDBContent(item, "anime"));
+  return {
+    items: results.slice(0, 5),
+    artwork: results
+      .slice(5)
+      .filter((item) => item.hasPoster)
+      .map((item) => ({ id: item.id, posterUrl: item.posterUrl, hasPoster: item.hasPoster })),
+  };
 }
 
 export async function getCatalogContent(
@@ -377,7 +401,15 @@ export async function getProviderContent(providerId: string, mediaType: "movie" 
     page: "1",
   });
   const type = mediaType === "tv" ? "series" : "movie";
-  return (data.results || []).map((item: any) => mapTMDBContent(item, type));
+  return Promise.all(
+    (data.results || []).map(async (item: any) => {
+      const content = mapTMDBContent(item, type);
+      return {
+        ...content,
+        titleLogo: await getTMDBTitleLogo(mediaType, content.id),
+      };
+    })
+  );
 }
 
 export async function getNowPlayingMovies() {

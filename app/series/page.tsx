@@ -2,6 +2,7 @@ import type { Content } from "@/types"
 import { CatalogFilters } from "@/components/catalog-filters"
 import { CatalogHero } from "@/components/catalog-hero"
 import { ContentGrid } from "@/components/content-grid"
+import { PageEdgeBlur } from "@/components/page-edge-blur"
 import { UpcomingSection } from "@/components/upcoming-section"
 import {
   getCatalogContent,
@@ -40,6 +41,7 @@ export default async function SeriesPage({
       <CatalogHero title="Shows" items={heroItems} />
 
       <div className="relative z-20 -mt-4">
+      <PageEdgeBlur />
       <div className="w-full px-5 pt-2 sm:px-8 md:px-12 lg:px-16">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-wrap gap-2">

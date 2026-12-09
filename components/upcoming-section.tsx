@@ -81,7 +81,7 @@ export function UpcomingSection({
           type="button"
           aria-label={`Scroll ${title} left`}
           onClick={() => scroll("left")}
-          className="absolute left-0 top-0 z-20 hidden h-full w-12 items-center justify-center bg-gradient-to-r from-black via-black/80 to-transparent text-white opacity-0 transition-opacity duration-200 hover:opacity-100 group-hover/upcoming:flex md:w-16"
+          className="absolute left-0 top-0 z-20 hidden h-full w-12 items-center justify-center bg-transparent text-white opacity-0 transition-opacity duration-200 hover:opacity-100 group-hover/upcoming:flex md:w-16"
         >
           <ChevronLeft className="h-8 w-8 drop-shadow-lg" />
         </button>
@@ -89,7 +89,7 @@ export function UpcomingSection({
         <div
           ref={scrollerRef}
           {...dragProps}
-          className={`hide-scrollbar flex w-full gap-4 overflow-x-auto overflow-y-hidden scroll-smooth px-5 py-2 select-none sm:gap-5 sm:px-8 md:px-12 lg:px-16 ${
+          className={`hide-scrollbar flex w-full gap-4 overflow-x-auto overflow-y-hidden px-5 py-2 select-none sm:gap-5 sm:px-8 md:px-12 lg:px-16 ${
             isDragging ? "cursor-grabbing" : "cursor-grab"
           }`}
         >
@@ -159,7 +159,7 @@ export function UpcomingSection({
           type="button"
           aria-label={`Scroll ${title} right`}
           onClick={() => scroll("right")}
-          className="absolute right-0 top-0 z-20 flex h-full w-12 items-center justify-center bg-gradient-to-l from-black via-black/80 to-transparent text-white opacity-0 transition-opacity duration-200 hover:opacity-100 group-hover/upcoming:opacity-100 md:w-16"
+          className="absolute right-0 top-0 z-20 flex h-full w-12 items-center justify-center bg-transparent text-white opacity-0 transition-opacity duration-200 hover:opacity-100 group-hover/upcoming:opacity-100 md:w-16"
         >
           <ChevronRight className="h-8 w-8 drop-shadow-lg" />
         </button>

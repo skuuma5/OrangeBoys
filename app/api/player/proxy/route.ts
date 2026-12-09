@@ -8,7 +8,33 @@ export const dynamic = "force-dynamic";
 const VIXSRC_UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
-const ALLOWED_HOSTS = new Set(["vixsrc.to", "vixsrc.me", "www.vixsrc.to"]);
+const ALLOWED_HOSTS = new Set([
+  "vixsrc.to",
+  "vixsrc.me",
+  "www.vixsrc.to",
+  "lightspeed.st",
+  "www.lightspeed.st",
+]);
+
+function getUpstreamHeaders(rawUrl: string): Record<string, string> {
+  try {
+    const hostname = new URL(rawUrl).hostname.toLowerCase();
+    if (hostname === "lightspeed.st" || hostname === "www.lightspeed.st") {
+      return {
+        "User-Agent": VIXSRC_UA,
+        Referer: "https://cinejoy.pk/",
+        Origin: "https://cinejoy.pk",
+      };
+    }
+  } catch {
+    // Fall through to default headers
+  }
+  return {
+    "User-Agent": VIXSRC_UA,
+    Referer: "https://vixsrc.to/",
+    Origin: "https://vixsrc.to",
+  };
+}
 
 function isAllowedHost(rawUrl: string): boolean {
   try {
@@ -98,11 +124,7 @@ export async function GET(request: NextRequest) {
   try {
     const upstream = await safeRequest(targetUrl, {
       method: "GET",
-      headers: {
-        "User-Agent": VIXSRC_UA,
-        Referer: "https://vixsrc.to/",
-        Origin: "https://vixsrc.to",
-      },
+      headers: getUpstreamHeaders(targetUrl),
       timeoutMs: 10_000,
       maxBytes: 10 * 1024 * 1024, // 10 MB cap
     });

@@ -110,8 +110,8 @@ export function BecauseYouWatchedClient({
         </h2>
         <CustomSelect
           ariaLabel="Choose a title you watched"
-          className="max-w-[min(280px,100%)]"
-          menuClassName="max-h-60"
+          className="min-w-0 w-[min(280px,calc(100vw-2rem))] max-w-full"
+          menuClassName="left-1/2 w-[min(280px,calc(100vw-2rem))] max-w-none -translate-x-1/2"
           onChange={setSelectedHistoryId}
           options={options}
           value={selectedHistoryId}

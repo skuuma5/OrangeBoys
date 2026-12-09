@@ -57,7 +57,7 @@ export function TopTenSection({ title = "Top 10 Today", items, href }: TopTenSec
           type="button"
           aria-label={`Scroll ${title} left`}
           onClick={() => scroll("left")}
-          className="absolute left-0 top-0 z-20 hidden h-full w-12 items-center justify-center bg-gradient-to-r from-black via-black/80 to-transparent text-white opacity-0 transition-opacity duration-200 hover:opacity-100 group-hover/section:flex md:w-16"
+          className="absolute left-0 top-0 z-20 hidden h-full w-12 items-center justify-center bg-transparent text-white opacity-0 transition-opacity duration-200 hover:opacity-100 group-hover/section:flex md:w-16"
         >
           <ChevronLeft className="h-8 w-8 drop-shadow-lg" />
         </button>
@@ -84,7 +84,7 @@ export function TopTenSection({ title = "Top 10 Today", items, href }: TopTenSec
               </span>
 
               {/* Movie/Series Poster Card */}
-              <div className="relative z-10 w-[140px] shrink-0 sm:w-[165px] md:w-[190px] lg:w-[215px] xl:w-[230px]">
+              <div className="relative z-10 w-[140px] shrink-0 sm:w-[165px] md:w-[190px] lg:w-[200px]">
                 <ContentCard content={item} />
               </div>
             </div>
@@ -95,7 +95,7 @@ export function TopTenSection({ title = "Top 10 Today", items, href }: TopTenSec
           type="button"
           aria-label={`Scroll ${title} right`}
           onClick={() => scroll("right")}
-          className="absolute right-0 top-0 z-20 flex h-full w-12 items-center justify-center bg-gradient-to-l from-black via-black/80 to-transparent text-white opacity-0 transition-opacity duration-200 hover:opacity-100 group-hover/section:opacity-100 md:w-16"
+          className="absolute right-0 top-0 z-20 flex h-full w-12 items-center justify-center bg-transparent text-white opacity-0 transition-opacity duration-200 hover:opacity-100 group-hover/section:opacity-100 md:w-16"
         >
           <ChevronRight className="h-8 w-8 drop-shadow-lg" />
         </button>

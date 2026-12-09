@@ -47,7 +47,7 @@ export default async function HistoryPage() {
             return (
               <Link href={resume} key={item.id} className="group overflow-hidden rounded-xl border border-white/10 bg-zinc-950 transition hover:border-primary/50">
                 <div className="relative aspect-video bg-zinc-900">
-                  <img src={item.content.backdropUrl || item.content.posterUrl} alt={item.content.title} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
+                  <img src={item.content.backdropUrl || item.content.posterUrl} alt={item.content.title} className="h-full w-full object-cover" />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/90 to-transparent" />
                   <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100">
                     <span className="flex h-12 w-12 items-center justify-center rounded-full bg-primary"><Play className="h-5 w-5 fill-white" /></span>

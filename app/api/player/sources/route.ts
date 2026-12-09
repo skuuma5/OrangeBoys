@@ -16,8 +16,14 @@ import { parseMediaQuery } from "@/lib/player/security/url-validator";
 import { logPlayerWarning } from "@/lib/player/utils/errors";
 import type { AggregationResponse, ValidatedSource } from "@/lib/player/types";
 
-/** Hosts whose HLS streams must be proxied through /api/player/proxy to bypass CORS/bot-checks */
-const PROXY_HOSTS = new Set(["vixsrc.to", "vixsrc.me", "www.vixsrc.to"]);
+/** Hosts whose HLS streams/subtitles must be proxied through /api/player/proxy to bypass CORS/Referer checks */
+const PROXY_HOSTS = new Set([
+  "vixsrc.to",
+  "vixsrc.me",
+  "www.vixsrc.to",
+  "lightspeed.st",
+  "www.lightspeed.st",
+]);
 
 function shouldProxy(url: string): boolean {
   try {
@@ -37,9 +43,19 @@ function rewriteSourcesForBrowser(
 ): AggregationResponse {
   return {
     ...result,
+    subtitles: result.subtitles.map((sub) =>
+      shouldProxy(sub.url) ? { ...sub, url: proxySourceUrl(sub.url, origin) } : sub
+    ),
     sources: result.sources.map((s: ValidatedSource) => {
-      if (!s.playable || !shouldProxy(s.url)) return s;
-      return { ...s, url: proxySourceUrl(s.url, origin) };
+      if (!s.playable) return s;
+      const rewrittenSubs = s.subtitles.map((sub) =>
+        shouldProxy(sub.url) ? { ...sub, url: proxySourceUrl(sub.url, origin) } : sub
+      );
+      return {
+        ...s,
+        url: shouldProxy(s.url) ? proxySourceUrl(s.url, origin) : s.url,
+        subtitles: rewrittenSubs,
+      };
     }),
   };
 }

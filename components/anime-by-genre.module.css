@@ -1,0 +1,549 @@
+.section {
+  position: relative;
+  padding: 1.25rem 0 1.5rem;
+}
+
+.heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0 1.25rem;
+  margin-bottom: 0.5rem;
+}
+
+.heading h2 {
+  margin: 0.2rem 0 0;
+  color: white;
+  font-size: 1.5rem;
+  font-weight: 750;
+  letter-spacing: -0.025em;
+}
+
+.carousel {
+  position: relative;
+  width: 100%;
+  overflow-x: clip;
+  background: transparent;
+}
+
+.controlButton {
+  position: absolute;
+  z-index: 4;
+  top: 1.5rem;
+  bottom: 2rem;
+  display: flex;
+  width: 3rem;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  opacity: 0;
+  pointer-events: none;
+  cursor: pointer;
+  transition: opacity 220ms ease, transform 220ms ease, color 180ms ease;
+}
+
+.previousButton {
+  left: 0;
+  transform: translateX(-6px);
+}
+
+.nextButton {
+  right: 0;
+  transform: translateX(6px);
+}
+
+.carousel:hover .controlButton:not(:disabled),
+.carousel:focus-within .controlButton:not(:disabled) {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateX(0);
+}
+
+.controlButton:hover:not(:disabled) svg {
+  transform: scale(1.18);
+  color: #fb923c;
+}
+
+.controlButton:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, .8);
+  outline-offset: -3px;
+}
+
+.controlButton:disabled {
+  cursor: default;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.controlButton svg {
+  width: 1.85rem;
+  height: 1.85rem;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.65));
+  transition: transform 180ms ease, color 180ms ease;
+}
+
+.track {
+  display: flex;
+  width: 100%;
+  gap: 1rem;
+  overflow-x: auto;
+  overflow-y: hidden;
+  min-width: 0;
+  padding: 1.5rem 1.25rem 2rem;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  background: transparent;
+}
+
+.track::-webkit-scrollbar {
+  display: none;
+}
+
+.cardSlot {
+  position: relative;
+  z-index: 0;
+  width: 260px;
+  min-width: 260px;
+  transition: z-index 0s;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+.cardSlot :global([class^="tilted-card_card__"]) {
+  height: 212px;
+}
+
+.cardSlot:hover,
+.cardSlot:focus-within {
+  z-index: 2;
+}
+
+.frontArtwork {
+  z-index: 0;
+}
+
+.mainArtwork {
+  position: absolute;
+  inset: -12px;
+  display: block;
+  width: calc(100% + 24px);
+  max-width: none;
+  height: calc(100% + 24px);
+  max-height: none;
+  object-fit: cover;
+  object-position: center 38%;
+}
+
+.frontScrim {
+  position: absolute;
+  inset: -12px;
+  background: linear-gradient(0deg, rgba(0, 0, 0, .9) 0%, rgba(0, 0, 0, .5) 35%, rgba(0, 0, 0, .03) 78%);
+  pointer-events: none;
+}
+
+.frontCopy {
+  position: absolute;
+  right: 1.15rem;
+  bottom: 1.1rem;
+  left: 1.15rem;
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  color: white;
+  text-shadow: 0 2px 16px rgba(0, 0, 0, .55);
+  pointer-events: none;
+}
+
+.frontEyebrow {
+  color: rgba(255, 255, 255, .82);
+  font-size: .58rem;
+  font-weight: 800;
+  letter-spacing: .16em;
+}
+
+.frontCopy h3 {
+  margin: .25rem 0 0;
+  font-size: 1.45rem;
+  font-weight: 850;
+  letter-spacing: -.035em;
+  line-height: 1.05;
+}
+
+.frontCopy p {
+  margin: .35rem 0 .85rem;
+  color: rgba(255, 255, 255, .8);
+  font-size: .76rem;
+  font-weight: 550;
+}
+
+.playButton {
+  display: inline-flex;
+  min-height: 2.35rem;
+  flex: none;
+  align-items: center;
+  gap: .5rem;
+  padding: 0 .95rem;
+  text-decoration: none;
+  place-items: center;
+  border: 0;
+  border-radius: 999px;
+  background: white;
+  color: #18181b;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+  pointer-events: auto;
+  text-shadow: none;
+  transition: transform 160ms ease, background 160ms ease;
+}
+
+.playButton:hover {
+  transform: scale(1.06);
+  background: #f3f4f6;
+}
+
+.playButton:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 3px;
+}
+
+.playButton svg {
+  width: .85rem;
+  height: .85rem;
+}
+
+.playButton span {
+  font-size: .76rem;
+  font-weight: 750;
+}
+
+.backContent {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  z-index: 1;
+  display: flex;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  flex-direction: column;
+  padding: 0.85rem 0.9rem 0.65rem;
+  background: #111115;
+  color: white;
+}
+
+.accentBar {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 4px;
+  background: var(--tc-accent);
+}
+
+.backHeader {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.rankBadge {
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex: none;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--tc-accent) 78%, white 22%);
+  border-radius: 0.55rem;
+  background: linear-gradient(140deg, var(--tc-accent), color-mix(in srgb, var(--tc-accent) 48%, #111115));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 4px 12px color-mix(in srgb, var(--tc-accent) 20%, transparent);
+  color: white;
+  font-size: 0.78rem;
+  font-weight: 850;
+}
+
+.backHeading {
+  min-width: 0;
+  flex: 1;
+}
+
+.backHeader h3 {
+  overflow: hidden;
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.backMeta {
+  overflow: hidden;
+  margin: 0.18rem 0 0;
+  color: rgba(255, 255, 255, .52);
+  font-size: 0.62rem;
+  font-weight: 550;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.headerDivider {
+  display: block;
+  height: 1px;
+  flex: none;
+  margin: 0.35rem 0 0.25rem;
+  background: rgba(255, 255, 255, .1);
+}
+
+.rankList {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.22rem;
+  margin: 0.2rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rankList::before {
+  position: absolute;
+  z-index: 0;
+  top: var(--rank-highlight-top, 0px);
+  right: 0;
+  left: 0;
+  height: var(--rank-highlight-height, 1.6rem);
+  border-radius: 0.35rem;
+  background: rgba(255, 255, 255, .09);
+  content: "";
+  opacity: 0;
+  pointer-events: none;
+  transition: top 240ms cubic-bezier(0.2, 0.8, 0.2, 1), height 180ms ease, opacity 120ms ease;
+}
+
+.rankList[data-highlight-active="true"]::before {
+  opacity: 1;
+}
+
+.rankList li {
+  display: flex;
+  position: relative;
+  z-index: 1;
+  min-height: 1.6rem;
+  min-width: 0;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 0.35rem;
+  padding: 0 0.35rem;
+  background: transparent;
+}
+
+.rankList:not([data-highlight-active="true"]) li:first-child {
+  background: rgba(255, 255, 255, .09);
+}
+
+.rank {
+  width: 0.9rem;
+  flex: none;
+  color: rgba(255, 255, 255, .48);
+  font-size: 0.68rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.rankList:not([data-highlight-active="true"]) li:first-child .rank,
+.rankList li[data-rank-active="true"] .rank {
+  color: white;
+}
+
+.animeLink {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  color: rgba(255, 255, 255, .9);
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.animeLink:hover {
+  color: white;
+}
+
+.animeLink:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, .75);
+  outline-offset: 2px;
+}
+
+.rating {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.18rem;
+  color: rgba(255, 255, 255, .76);
+  font-size: 0.65rem;
+  font-weight: 700;
+}
+
+.rating svg {
+  width: 0.7rem;
+  height: 0.7rem;
+  fill: currentColor;
+  opacity: 0.62;
+}
+
+.backEmpty {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  color: rgba(255, 255, 255, .62);
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+@media (min-width: 640px) {
+  .heading {
+    padding-inline: 2rem;
+  }
+
+  .carousel {
+    padding-inline: 0;
+  }
+
+  .track {
+    padding-inline: 2rem;
+  }
+
+  .cardSlot {
+    width: 304px;
+    min-width: 304px;
+  }
+
+  .controlButton {
+    width: 2.5rem;
+  }
+
+  .previousButton {
+    left: 0;
+  }
+
+  .nextButton {
+    right: 0;
+  }
+
+  .cardSlot :global([class^="tilted-card_card__"]) {
+    height: 232px;
+  }
+}
+
+@media (min-width: 768px) {
+  .heading {
+    padding-inline: 3rem;
+  }
+
+  .carousel {
+    padding-inline: 0;
+  }
+
+  .track {
+    padding-inline: 3rem;
+  }
+
+  .cardSlot {
+    width: 340px;
+    min-width: 340px;
+  }
+
+  .controlButton {
+    width: 3rem;
+  }
+
+  .previousButton {
+    left: 0;
+  }
+
+  .nextButton {
+    right: 0;
+  }
+
+  .cardSlot :global([class^="tilted-card_card__"]) {
+    height: 242px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .heading {
+    padding-inline: 4rem;
+  }
+
+  .carousel {
+    padding-inline: 0;
+  }
+
+  .track {
+    padding-inline: 4rem;
+  }
+}
+
+@media (max-width: 639px) {
+  .carousel {
+    padding-inline: 0;
+  }
+
+  .track {
+    padding-inline: 1.25rem;
+  }
+
+  .controlButton {
+    width: 2rem;
+  }
+
+  .previousButton {
+    left: 0;
+  }
+
+  .nextButton {
+    right: 0;
+  }
+
+  .controlButton svg {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+
+  .track {
+    gap: 0.75rem;
+  }
+
+  .cardSlot {
+    width: min(260px, 100%);
+    min-width: min(260px, 100%);
+  }
+
+  .frontCopy {
+    right: .9rem;
+    bottom: .9rem;
+    left: .9rem;
+  }
+
+  .frontCopy h3 {
+    font-size: 1.3rem;
+  }
+}
+
+@media (max-width: 380px) {
+  .heading {
+    gap: 0.5rem;
+  }
+
+  .heading h2 {
+    font-size: 1.25rem;
+  }
+}

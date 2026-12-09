@@ -1,3 +1,4 @@
+import { Suspense } from "react"
 import { Content } from "@/types"
 import { Hero } from "@/components/hero"
 import { ContentSection } from "@/components/content-section"
@@ -6,6 +7,8 @@ import { ProviderContentSections } from "@/components/provider-content-sections"
 import { ContinueWatching } from "@/components/continue-watching"
 import { BecauseYouWatched } from "@/components/because-you-watched"
 import { TopTenSection } from "@/components/top-ten-section"
+import { AnimeByGenreSection, AnimeByGenreSkeleton } from "@/components/anime-by-genre-section"
+import { PageEdgeBlur } from "@/components/page-edge-blur"
 import {
   getTrendingMovies,
   getTrendingTV,
@@ -132,6 +135,10 @@ export default async function Home() {
           href="/category/anime/trending"
         />
 
+        <Suspense fallback={<AnimeByGenreSkeleton />}>
+          <AnimeByGenreSection />
+        </Suspense>
+
         {/* Action & Adventure */}
         {actionMovies.length > 0 && (
           <ContentSection
@@ -165,6 +172,8 @@ export default async function Home() {
             href="/category/movie/comedy"
           />
         )}
+
+        <PageEdgeBlur />
       </div>
     </div>
   )

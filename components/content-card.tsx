@@ -4,7 +4,7 @@ import * as React from "react"
 import { Content } from "@/types"
 import { Play, Star, Info, ChevronDown } from "lucide-react"
 import Link from "next/link"
-import { motion } from "framer-motion"
+import { useReducedMotion } from "framer-motion"
 import { useRouter } from "next/navigation"
 import { QuickAddButton } from "@/components/quick-add-button"
 import { WatchStatusDropdown } from "@/components/watch-status-dropdown"
@@ -15,6 +15,7 @@ import {
 
 interface ContentCardProps {
   content: Content
+  variant?: "default" | "provider"
   hideAddAction?: boolean
   onStatusChange?: (content: Content, status: WatchlistStatus) => void
   onRemoveItem?: (content: Content) => void
@@ -22,11 +23,21 @@ interface ContentCardProps {
 
 export function ContentCard({
   content,
+  variant = "default",
   hideAddAction = false,
   onStatusChange,
   onRemoveItem,
 }: ContentCardProps) {
   const router = useRouter()
+  const prefersReducedMotion = useReducedMotion()
+  const isProviderCard = variant === "provider"
+  const imageUrl = isProviderCard
+    ? content.hasBackdrop
+      ? content.backdropUrl
+      : content.hasPoster
+        ? content.posterUrl
+        : null
+    : content.posterUrl
   const detailsUrl = `/${content.type}/${content.id}`
   const [menuOpen, setMenuOpen] = React.useState(false)
   const menuContainerRef = React.useRef<HTMLDivElement>(null)
@@ -60,34 +71,103 @@ export function ContentCard({
     : null
 
   return (
-    <motion.div
+    <div
       onClick={() => router.push(detailsUrl)}
       onKeyDown={(event) => {
         if (event.key === "Enter" || event.key === " ") router.push(detailsUrl)
       }}
       role="link"
       tabIndex={0}
-      whileHover={menuOpen ? undefined : { scale: 1.05 }}
-      transition={{ duration: 0.2 }}
-      className={`group relative aspect-[2/3] w-full rounded-xl bg-zinc-900 shadow-lg cursor-pointer ${
+      className={`group relative w-full cursor-pointer rounded-xl bg-zinc-900 shadow-lg ${
+        isProviderCard
+          ? `aspect-video border border-white/10 transition-[transform,border-color,box-shadow] duration-300 ease-out hover:border-white/30 hover:shadow-2xl ${
+              menuOpen || prefersReducedMotion ? "" : "hover:-translate-y-0.5"
+            }`
+          : `aspect-[2/3] transition-transform duration-200 ease-out will-change-transform ${
+              menuOpen || prefersReducedMotion ? "" : "hover:scale-[1.04]"
+            }`
+      } ${
         menuOpen ? "z-40" : ""
       }`}
     >
       {/* Clipped poster + hover overlay layer */}
       <div className="relative h-full w-full overflow-hidden rounded-xl">
-        <img
-          src={content.posterUrl}
-          alt={content.title}
-          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110"
-          loading="lazy"
-        />
+        {imageUrl && (
+          <img
+            src={imageUrl}
+            alt={content.title}
+            className="h-full w-full object-cover"
+            loading="lazy"
+          />
+        )}
 
         {/* Overlay on Hover */}
         <div
-          className={`absolute inset-0 z-10 flex flex-col justify-end bg-gradient-to-t from-black via-black/60 to-transparent p-4 transition-opacity duration-300 ${
-            menuOpen ? "opacity-100" : "opacity-0 group-hover:opacity-100"
+          className={`absolute inset-0 z-10 flex flex-col justify-end transition-opacity duration-200 ${
+            isProviderCard
+              ? "bg-gradient-to-t from-black/95 via-black/35 to-transparent p-3 opacity-100 sm:p-4"
+              : `bg-gradient-to-t from-black via-black/60 to-transparent p-4 ${
+                  menuOpen ? "opacity-100" : "opacity-0 group-hover:opacity-100"
+                }`
           }`}
         >
+          {isProviderCard ? (
+            <div className="flex min-w-0 items-end justify-between gap-3">
+              <div className="min-w-0 flex-1">
+                <h3 className="truncate text-sm font-bold text-white sm:text-base">
+                  {content.titleLogo ? (
+                    <img
+                      src={content.titleLogo}
+                      alt={content.title}
+                      className="max-h-8 max-w-[180px] object-contain object-left"
+                    />
+                  ) : (
+                    content.title
+                  )}
+                </h3>
+                <div className="mt-1 flex min-w-0 items-center gap-1.5 truncate text-[10px] font-medium text-gray-300 sm:text-xs">
+                  <span className="flex shrink-0 items-center gap-0.5 text-orange-300">
+                    <Star className="h-3 w-3 fill-current" />
+                    {content.rating}
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span className="shrink-0">{content.releaseDate || content.type}</span>
+                  {content.genres[0] && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span className="truncate">{content.genres[0]}</span>
+                    </>
+                  )}
+                </div>
+              </div>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <Link
+                  href={`${detailsUrl}?play=1#player`}
+                  onClick={(event) => event.stopPropagation()}
+                  aria-label={`Play ${content.title}`}
+                  className={`flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-white/15 text-white shadow-lg backdrop-blur-md transition duration-300 hover:border-white hover:bg-white hover:text-black ${
+                    prefersReducedMotion ? "transition-none" : "hover:scale-105"
+                  }`}
+                >
+                  <Play className="ml-0.5 h-4 w-4 fill-current" />
+                </Link>
+                {!hideAddAction && (
+                  <QuickAddButton
+                    item={content}
+                    className="flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-white/10 text-white backdrop-blur-md transition-colors hover:bg-white/25"
+                  />
+                )}
+                <Link
+                  href={detailsUrl}
+                  onClick={(event) => event.stopPropagation()}
+                  aria-label={`View ${content.title} details`}
+                  className="flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-white/10 text-white transition-colors hover:bg-white/25"
+                >
+                  <Info className="h-4 w-4" />
+                </Link>
+              </div>
+            </div>
+          ) : (
           <div className="space-y-2">
             <h3 className="text-sm font-bold text-white line-clamp-1">
               {content.title}
@@ -131,6 +211,7 @@ export function ContentCard({
               </Link>
             </div>
           </div>
+          )}
         </div>
 
         {/* Badges */}
@@ -188,6 +269,6 @@ export function ContentCard({
           />
         </div>
       )}
-    </motion.div>
+    </div>
   )
 }

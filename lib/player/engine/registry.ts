@@ -1,11 +1,24 @@
 import { vidlinkProvider } from "../providers/vidlink";
 import { vixsrcProvider } from "../providers/vixsrc";
+import {
+  lightProvider,
+  nebulaProvider,
+  polarisProvider,
+  siriusProvider,
+} from "../providers/wing";
 import type { MediaType, PlayerProvider } from "../types";
 
 /**
  * Independent provider registry.
  */
-const registeredProviders: PlayerProvider[] = [vixsrcProvider, vidlinkProvider];
+const registeredProviders: PlayerProvider[] = [
+  vixsrcProvider,
+  vidlinkProvider,
+  lightProvider,
+  nebulaProvider,
+  siriusProvider,
+  polarisProvider,
+];
 
 export function registerProvider(provider: PlayerProvider): void {
   if (registeredProviders.some((p) => p.id === provider.id)) {
