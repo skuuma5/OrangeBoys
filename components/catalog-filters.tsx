@@ -66,13 +66,15 @@ export function CatalogFilters({ mediaType }: CatalogFiltersProps) {
       : genreOptions
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="grid w-full grid-cols-3 items-center gap-1.5 sm:flex sm:w-auto sm:gap-2">
       <CustomSelect
         ariaLabel="Filter by genre"
         variant="pill"
-        leadingIcon={<Filter className="h-4 w-4" />}
+        leadingIcon={<Filter className="h-3.5 w-3.5 sm:h-4 sm:w-4" />}
         value={selectedGenre}
         onChange={(val) => updateParam("genre", val)}
+        className="w-full min-w-0 sm:w-auto"
+        buttonClassName="gap-1 px-2.5 text-xs sm:gap-2 sm:px-3.5 sm:text-sm"
         options={[
           { value: "", label: "Genres" },
           ...activeGenres.map(([id, name]) => ({ value: id, label: name })),
@@ -82,9 +84,11 @@ export function CatalogFilters({ mediaType }: CatalogFiltersProps) {
       <CustomSelect
         ariaLabel="Filter by year"
         variant="pill"
-        leadingIcon={<Calendar className="h-4 w-4" />}
+        leadingIcon={<Calendar className="h-3.5 w-3.5 sm:h-4 sm:w-4" />}
         value={selectedYear}
         onChange={(val) => updateParam("year", val)}
+        className="w-full min-w-0 sm:w-auto"
+        buttonClassName="gap-1 px-2.5 text-xs sm:gap-2 sm:px-3.5 sm:text-sm"
         options={[
           { value: "", label: "Year" },
           ...yearOptions.map((yr) => ({ value: yr, label: yr })),
@@ -94,9 +98,11 @@ export function CatalogFilters({ mediaType }: CatalogFiltersProps) {
       <CustomSelect
         ariaLabel="Sort content"
         variant="pill"
-        leadingIcon={<SlidersHorizontal className="h-4 w-4" />}
+        leadingIcon={<SlidersHorizontal className="h-3.5 w-3.5 sm:h-4 sm:w-4" />}
         value={selectedSort}
         onChange={(val) => updateParam("sort", val)}
+        className="w-full min-w-0 sm:w-auto"
+        buttonClassName="gap-1 px-2.5 text-xs sm:gap-2 sm:px-3.5 sm:text-sm"
         options={[
           { value: "popular", label: "Popular" },
           { value: "rating", label: "Top Rated" },

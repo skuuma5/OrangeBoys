@@ -18,6 +18,7 @@ import {
   type SubtitleCue,
 } from "@/lib/player/utils/vtt-cues";
 import type {
+  LiveChannelQuery,
   LiveMediaQuery,
   LiveQualityLevel,
   MockAudioOption,
@@ -109,14 +110,17 @@ function mapExternalSubtitles(tracks: SubtitleTrack[]): MockSubtitleOption[] {
 }
 
 export function useHlsPlayback(
-  liveQuery?: LiveMediaQuery
+  liveQuery?: LiveMediaQuery,
+  liveChannel?: LiveChannelQuery
 ): UseHlsPlaybackResult {
   const videoRef = React.useRef<HTMLVideoElement>(null);
   const hlsRef = React.useRef<Hls | null>(null);
   const attemptedSourceIdsRef = React.useRef<Set<string>>(new Set());
 
+  const hasLiveTarget = Boolean(liveQuery || liveChannel);
+
   const [status, setStatus] = React.useState<LivePlaybackStatus>(
-    liveQuery ? "loading" : "idle"
+    hasLiveTarget ? "loading" : "idle"
   );
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
   const [autoplayMutedNotice, setAutoplayMutedNotice] = React.useState(false);
@@ -150,7 +154,7 @@ export function useHlsPlayback(
 
   // 1. Fetch validated sources + independent external subtitles from /api/player/sources
   React.useEffect(() => {
-    if (!liveQuery) {
+    if (!liveQuery && !liveChannel) {
       setStatus("idle");
       setRawSources([]);
       setExternalSubtitles([]);
@@ -175,6 +179,28 @@ export function useHlsPlayback(
     setDuration(0);
     setBufferedTime(0);
     setIsPlaying(false);
+
+    if (liveChannel) {
+      setIsLiveStream(true);
+      const liveSource: ValidatedSource = {
+        id: `live-${liveChannel.channelId}`,
+        providerId: "xtream-live",
+        providerName: "Live TV",
+        url: liveChannel.streamUrl,
+        format: "hls",
+        playable: true,
+        directPlaybackSupported: true,
+        latencyMs: 0,
+        score: 100,
+        subtitles: [],
+        audioTracks: [],
+      };
+      setRawSources([liveSource]);
+      setSelectedSourceId(liveSource.id);
+      return;
+    }
+
+    if (!liveQuery) return;
 
     const params = new URLSearchParams({
       type: liveQuery.type,
@@ -230,6 +256,8 @@ export function useHlsPlayback(
     liveQuery?.tmdbId,
     liveQuery?.season,
     liveQuery?.episode,
+    liveChannel?.channelId,
+    liveChannel?.streamUrl,
     retryNonce,
   ]);
 
@@ -254,7 +282,7 @@ export function useHlsPlayback(
   // 2. Attach active source to <video> via hls.js or native HLS / MP4, and attempt autoplay
   React.useEffect(() => {
     const video = videoRef.current;
-    if (!liveQuery || !activeSource || !video) return;
+    if ((!liveQuery && !liveChannel) || !activeSource || !video) return;
 
     let cancelled = false;
     attemptedSourceIdsRef.current.add(activeSource.id);
@@ -311,7 +339,12 @@ export function useHlsPlayback(
       if (HlsMod.isSupported()) {
         const hls = new HlsMod({
           enableWorker: true,
-          lowLatencyMode: false,
+          lowLatencyMode: Boolean(liveChannel),
+          capLevelToPlayerSize: true,
+          abrEwmaDefaultEstimate: 1_500_000,
+          manifestLoadingTimeOut: 15_000,
+          fragLoadingTimeOut: 30_000,
+          fragLoadingMaxRetry: 4,
         });
         hlsRef.current = hls;
 
@@ -436,12 +469,12 @@ export function useHlsPlayback(
       cancelled = true;
       cleanup();
     };
-  }, [liveQuery, activeSource, rawSources]);
+  }, [liveQuery, liveChannel, activeSource, rawSources]);
 
   // 3. Sync HTML5 <video> events
   React.useEffect(() => {
     const video = videoRef.current;
-    if (!video || !liveQuery) return;
+    if (!video || (!liveQuery && !liveChannel)) return;
 
     const updateSeekable = () => {
       if (video.seekable.length > 0) {

@@ -19,6 +19,7 @@ interface CustomSelectProps {
   leadingIcon?: React.ReactNode;
   variant?: "pill" | "default" | "compact";
   className?: string;
+  buttonClassName?: string;
   menuClassName?: string;
 }
 
@@ -31,6 +32,7 @@ export function CustomSelect({
   leadingIcon,
   variant = "default",
   className,
+  buttonClassName,
   menuClassName,
 }: CustomSelectProps) {
   const [open, setOpen] = React.useState(false);
@@ -105,10 +107,10 @@ export function CustomSelect({
 
   const triggerBase =
     variant === "pill"
-      ? "h-[38px] rounded-full border border-white/15 bg-black/65 px-3.5 text-sm font-medium text-white backdrop-blur-md hover:border-[#F77700]/70 focus:border-[#F77700]"
+      ? "h-[38px] rounded-full border border-white/15 bg-black/65 px-3.5 text-sm font-medium text-white backdrop-blur-md hover:border-[#E87A3B]/70 focus:border-[#E87A3B]"
       : variant === "compact"
-        ? "h-8 rounded-lg border border-white/15 bg-zinc-900/90 px-2.5 text-xs font-medium text-white hover:border-[#F77700]/70 focus:border-[#F77700]"
-        : "h-10 rounded-lg border border-white/15 bg-black/65 px-3.5 text-sm font-medium text-white backdrop-blur-md hover:border-[#F77700]/70 focus:border-[#F77700]";
+        ? "h-8 rounded-lg border border-white/15 bg-zinc-900/90 px-2.5 text-xs font-medium text-white hover:border-[#E87A3B]/70 focus:border-[#E87A3B]"
+        : "h-10 rounded-lg border border-white/15 bg-black/65 px-3.5 text-sm font-medium text-white backdrop-blur-md hover:border-[#E87A3B]/70 focus:border-[#E87A3B]";
 
   return (
     <div ref={containerRef} className={cn("relative inline-block", className)}>
@@ -120,8 +122,9 @@ export function CustomSelect({
         onClick={() => setOpen((prev) => !prev)}
         onKeyDown={handleKeyDown}
         className={cn(
-          "flex w-full items-center justify-between gap-2 transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F77700]/50",
-          triggerBase
+          "flex w-full items-center justify-between gap-2 transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E87A3B]/50",
+          triggerBase,
+          buttonClassName
         )}
       >
         <span className="flex min-w-0 items-center gap-2">
@@ -138,7 +141,7 @@ export function CustomSelect({
         <ChevronDown
           className={cn(
             "h-3.5 w-3.5 shrink-0 text-white/75 transition-transform duration-200",
-            open && "rotate-180 text-[#F77700]"
+            open && "rotate-180 text-[#E87A3B]"
           )}
         />
       </button>
@@ -166,7 +169,7 @@ export function CustomSelect({
                 className={cn(
                   "flex min-w-0 cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-2 text-xs transition-colors sm:text-sm",
                   isSelected
-                    ? "bg-[#F77700]/20 font-semibold text-white"
+                    ? "bg-[#E87A3B]/20 font-semibold text-white"
                     : isHighlighted
                       ? "bg-white/10 text-white"
                       : "text-white/80 hover:bg-white/10 hover:text-white"
@@ -174,7 +177,7 @@ export function CustomSelect({
               >
                 <span className="min-w-0 truncate">{opt.label}</span>
                 {isSelected && (
-                  <Check className="h-3.5 w-3.5 shrink-0 text-[#F77700]" />
+                  <Check className="h-3.5 w-3.5 shrink-0 text-[#E87A3B]" />
                 )}
               </li>
             );

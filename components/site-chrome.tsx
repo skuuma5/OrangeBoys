@@ -38,6 +38,16 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
   }
 
   const isSearch = pathname === "/search"
+  const isLiveTv = pathname === "/live-tv" || pathname.startsWith("/live-tv/")
+
+  if (isLiveTv) {
+    return (
+      <>
+        <Navbar />
+        <main className="min-h-screen">{children}</main>
+      </>
+    )
+  }
 
   return (
     <>

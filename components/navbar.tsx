@@ -12,13 +12,14 @@ import GlassUserMenu from "@/components/aicanvas/glass-user-menu"
 
 // ── icons for mobile tab bar ──────────────────────────────────────────────────
 import { House } from "@/components/icons/house"
-import { Film, Tv, Bookmark, Play } from "lucide-react"
+import { Film, Tv, Bookmark, Play, Radio } from "lucide-react"
 
 const navItems = [
   { name: "Home",    href: "/",         match: (p: string) => p === "/" },
   { name: "Movies",  href: "/movies",   match: (p: string) => p.startsWith("/movies") || p.startsWith("/movie/") },
   { name: "Shows",   href: "/series",   match: (p: string) => p.startsWith("/series") },
   { name: "Anime",   href: "/anime",    match: (p: string) => p.startsWith("/anime") },
+  { name: "Live TV", href: "/live-tv",  match: (p: string) => p.startsWith("/live-tv") },
   { name: "My List", href: "/watchlist",match: (p: string) => p.startsWith("/watchlist") },
 ]
 
@@ -28,11 +29,12 @@ const tabIcons = [
   (props: React.SVGProps<SVGSVGElement>) => <Film   className="h-5 w-5" {...props} />,
   (props: React.SVGProps<SVGSVGElement>) => <Tv     className="h-5 w-5" {...props} />,
   (props: React.SVGProps<SVGSVGElement>) => <Play   className="h-5 w-5" {...props} />,
+  (props: React.SVGProps<SVGSVGElement>) => <Radio  className="h-5 w-5" {...props} />,
   (props: React.SVGProps<SVGSVGElement>) => <Bookmark className="h-5 w-5" {...props} />,
 ]
 
 // accent colours — OrangeBoys orange for active tab
-const tabColors = ["#FF6A00", "#FF6A00", "#FF6A00", "#FF6A00", "#FF6A00"]
+const tabColors = ["#E87A3B", "#E87A3B", "#E87A3B", "#E87A3B", "#E87A3B", "#E87A3B"]
 
 export function Navbar() {
   const pathname = usePathname()

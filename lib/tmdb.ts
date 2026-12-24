@@ -308,7 +308,10 @@ export async function getDiscoverContent(
   } else if (category === "now_playing") {
     endpoint = isTV ? "/tv/on_the_air" : "/movie/now_playing";
   } else if (category === "upcoming") {
-    endpoint = isTV ? "/tv/airing_today" : "/movie/upcoming";
+    const tomorrow = addDaysIso(new Date().toISOString().slice(0, 10), 1);
+    endpoint = isTV ? "/discover/tv" : "/discover/movie";
+    params.sort_by = "popularity.desc";
+    params[isTV ? "first_air_date.gte" : "primary_release_date.gte"] = tomorrow;
   } else if (category === "top_rated" || category === "popular") {
     endpoint = `/${targetMedia}/${category}`;
   } else if (genreSlugMap[category]) {
@@ -418,32 +421,47 @@ export async function getNowPlayingMovies() {
 }
 
 export async function getUpcomingMovies() {
-  const data = await fetchTMDB("/movie/upcoming", { language: "en-US", page: "1" });
-  return (data.results || []).map((item: any) => mapTMDBContent(item, "movie"));
+  const today = new Date().toISOString().slice(0, 10);
+  const tomorrow = addDaysIso(today, 1);
+  const data = await fetchTMDB("/discover/movie", {
+    language: "en-US",
+    sort_by: "popularity.desc",
+    "primary_release_date.gte": tomorrow,
+    page: "1",
+  });
+  return (data.results || [])
+    .map((item: any) => mapTMDBContent(item, "movie"))
+    .filter((item: any) => item.fullReleaseDate && item.fullReleaseDate > today);
 }
 
 export async function getUpcomingTV() {
   const today = new Date().toISOString().slice(0, 10);
+  const tomorrow = addDaysIso(today, 1);
   const data = await fetchTMDB("/discover/tv", {
     language: "en-US",
     sort_by: "popularity.desc",
-    "first_air_date.gte": today,
+    "first_air_date.gte": tomorrow,
     page: "1",
   });
-  return (data.results || []).map((item: any) => mapTMDBContent(item, "series"));
+  return (data.results || [])
+    .map((item: any) => mapTMDBContent(item, "series"))
+    .filter((item: any) => item.fullReleaseDate && item.fullReleaseDate > today);
 }
 
 export async function getUpcomingAnime() {
   const today = new Date().toISOString().slice(0, 10);
+  const tomorrow = addDaysIso(today, 1);
   const data = await fetchTMDB("/discover/tv", {
     language: "en-US",
     sort_by: "popularity.desc",
     with_genres: "16",
     with_origin_country: "JP",
-    "first_air_date.gte": today,
+    "first_air_date.gte": tomorrow,
     page: "1",
   });
-  return (data.results || []).map((item: any) => mapTMDBContent(item, "anime"));
+  return (data.results || [])
+    .map((item: any) => mapTMDBContent(item, "anime"))
+    .filter((item: any) => item.fullReleaseDate && item.fullReleaseDate > today);
 }
 
 function addDaysIso(baseIso: string, days: number): string {
@@ -465,7 +483,7 @@ export function selectComingSoonItems<
     .filter((item) => {
       if (excludeIds.has(item.id) || seen.has(item.id)) return false;
       const dateStr = item.fullReleaseDate;
-      if (!dateStr || dateStr < todayIso) return false;
+      if (!dateStr || dateStr <= todayIso) return false;
       seen.add(item.id);
       return true;
     })
@@ -479,19 +497,20 @@ export async function getComingSoonMovies(
   excludeIds: ReadonlySet<string> = new Set()
 ) {
   const today = new Date().toISOString().slice(0, 10);
+  const tomorrow = addDaysIso(today, 1);
   const windowEnd = addDaysIso(today, 90);
   const [page1, page2] = await Promise.all([
     fetchTMDB("/discover/movie", {
       language: "en-US",
       sort_by: "primary_release_date.asc",
-      "primary_release_date.gte": today,
+      "primary_release_date.gte": tomorrow,
       "primary_release_date.lte": windowEnd,
       page: "1",
     }),
     fetchTMDB("/discover/movie", {
       language: "en-US",
       sort_by: "popularity.desc",
-      "primary_release_date.gte": today,
+      "primary_release_date.gte": tomorrow,
       "primary_release_date.lte": windowEnd,
       page: "1",
     }),
@@ -506,19 +525,20 @@ export async function getComingSoonTV(
   excludeIds: ReadonlySet<string> = new Set()
 ) {
   const today = new Date().toISOString().slice(0, 10);
+  const tomorrow = addDaysIso(today, 1);
   const windowEnd = addDaysIso(today, 90);
   const [page1, page2] = await Promise.all([
     fetchTMDB("/discover/tv", {
       language: "en-US",
       sort_by: "first_air_date.asc",
-      "first_air_date.gte": today,
+      "first_air_date.gte": tomorrow,
       "first_air_date.lte": windowEnd,
       page: "1",
     }),
     fetchTMDB("/discover/tv", {
       language: "en-US",
       sort_by: "popularity.desc",
-      "first_air_date.gte": today,
+      "first_air_date.gte": tomorrow,
       "first_air_date.lte": windowEnd,
       page: "2",
     }),

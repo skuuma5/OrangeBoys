@@ -4,7 +4,7 @@ import { useState, useRef, useEffect } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import { useSession, signOut } from "next-auth/react"
 import { useRouter } from "next/navigation"
-import { Film, LogIn, User as UserIcon } from "lucide-react"
+import { Film, LogIn, Shield, User as UserIcon } from "lucide-react"
 import { User } from "@/components/icons/user"
 import { Gear } from "@/components/icons/gear"
 import { LogOut } from "@/components/icons/log-out"
@@ -261,10 +261,19 @@ export default function GlassUserMenu() {
                 <MenuItem
                   icon={Film}
                   label="Shorts"
-                  color="#FF6A00"
+                  color="#E87A3B"
                   index={itemIndex++}
                   onClick={() => navigate("/provider/192?name=YouTube")}
                 />
+                {session?.user?.role === "ADMIN" && (
+                  <MenuItem
+                    icon={Shield}
+                    label="Admin Panel"
+                    color="#E87A3B"
+                    index={itemIndex++}
+                    onClick={() => navigate("/admin")}
+                  />
+                )}
 
                 <div
                   className="mx-2 my-1.5 h-[1px]"
@@ -291,10 +300,19 @@ export default function GlassUserMenu() {
                 <MenuItem
                   icon={Film}
                   label="Shorts"
-                  color="#FF6A00"
+                  color="#E87A3B"
                   index={itemIndex++}
                   onClick={() => navigate("/provider/192?name=YouTube")}
                 />
+                {session?.user?.role === "ADMIN" && (
+                  <MenuItem
+                    icon={Shield}
+                    label="Admin Panel"
+                    color="#E87A3B"
+                    index={itemIndex++}
+                    onClick={() => navigate("/admin")}
+                  />
+                )}
               </>
             )}
           </motion.div>

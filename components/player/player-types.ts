@@ -20,7 +20,7 @@ export interface MockSeason {
 }
 
 export interface PlayerMediaMetadata {
-  mediaType: "movie" | "series";
+  mediaType: "movie" | "series" | "live";
   title: string;
   logoText?: string;
   logoUrl?: string;
@@ -40,6 +40,11 @@ export interface LiveMediaQuery {
   tmdbId: string;
   season?: number;
   episode?: number;
+}
+
+export interface LiveChannelQuery {
+  channelId: string;
+  streamUrl: string;
 }
 
 export interface LiveQualityLevel {

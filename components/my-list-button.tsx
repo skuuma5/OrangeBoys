@@ -72,6 +72,8 @@ export function MyListButton(props: MyListButtonProps) {
   React.useEffect(() => {
     if (!open) return
     const handleOutside = (event: MouseEvent | TouchEvent) => {
+      const target = event.target as Element | null
+      if (target?.closest('[data-watch-status-menu="true"]')) return
       if (
         containerRef.current &&
         !containerRef.current.contains(event.target as Node)
@@ -176,7 +178,7 @@ export function MyListButton(props: MyListButtonProps) {
         loading={loading}
         onSelect={handleSelectStatus}
         onRemove={handleRemove}
-        className="left-1/2 -translate-x-1/2 sm:left-0 sm:translate-x-0"
+        anchorRef={containerRef}
       />
     </div>
   )

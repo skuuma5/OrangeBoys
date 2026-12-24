@@ -107,7 +107,9 @@ export function ContinueWatchingRow({
         {items.map((item) => (
           <article
             key={item.id}
-            className="group relative w-[280px] shrink-0 sm:w-[320px] lg:w-[350px]"
+            className={`group relative w-[280px] shrink-0 sm:w-[320px] lg:w-[350px] ${
+              isEditing ? "cw-jiggle" : ""
+            }`}
           >
             <div className="relative aspect-video overflow-hidden rounded-xl bg-zinc-900 shadow-xl">
               <img

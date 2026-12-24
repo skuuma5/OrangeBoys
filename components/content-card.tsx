@@ -9,9 +9,14 @@ import { useRouter } from "next/navigation"
 import { QuickAddButton } from "@/components/quick-add-button"
 import { WatchStatusDropdown } from "@/components/watch-status-dropdown"
 import {
+  WATCHLIST_UPDATED_EVENT,
+  saveToWatchlist,
+} from "@/lib/watchlist-client"
+import {
   getWatchlistCategoryMeta,
   type WatchlistStatus,
 } from "@/lib/watchlist-status"
+import ticketStyles from "./ticket-card.module.css"
 
 interface ContentCardProps {
   content: Content
@@ -40,11 +45,53 @@ export function ContentCard({
     : content.posterUrl
   const detailsUrl = `/${content.type}/${content.id}`
   const [menuOpen, setMenuOpen] = React.useState(false)
+  const [ticketOpen, setTicketOpen] = React.useState(false)
+  const [detailsOpen, setDetailsOpen] = React.useState(false)
+  const [saved, setSaved] = React.useState(Boolean(content.watchStatus))
+  const [saving, setSaving] = React.useState(false)
+  const [tearing, setTearing] = React.useState(false)
+  const cardRef = React.useRef<HTMLDivElement>(null)
+  const pointerTypeRef = React.useRef<string>("mouse")
   const menuContainerRef = React.useRef<HTMLDivElement>(null)
+
+  React.useEffect(() => {
+    setSaved(Boolean(content.watchStatus))
+  }, [content.id, content.type, content.watchStatus])
+
+  React.useEffect(() => {
+    const onUpdated = (event: Event) => {
+      const detail = (event as CustomEvent).detail as
+        | { tmdbId?: string; type?: string; status?: string | null }
+        | undefined
+      if (detail?.tmdbId === content.id && detail?.type === content.type) {
+        setSaved(Boolean(detail.status))
+      }
+    }
+    window.addEventListener(WATCHLIST_UPDATED_EVENT, onUpdated)
+    return () => window.removeEventListener(WATCHLIST_UPDATED_EVENT, onUpdated)
+  }, [content.id, content.type])
+
+  React.useEffect(() => {
+    if (!ticketOpen || isProviderCard) return
+    const handleOutside = (event: MouseEvent | TouchEvent) => {
+      if (cardRef.current && !cardRef.current.contains(event.target as Node)) {
+        setTicketOpen(false)
+        setDetailsOpen(false)
+      }
+    }
+    document.addEventListener("mousedown", handleOutside)
+    document.addEventListener("touchstart", handleOutside)
+    return () => {
+      document.removeEventListener("mousedown", handleOutside)
+      document.removeEventListener("touchstart", handleOutside)
+    }
+  }, [ticketOpen, isProviderCard])
 
   React.useEffect(() => {
     if (!menuOpen) return
     const handleOutside = (event: MouseEvent | TouchEvent) => {
+      const target = event.target as Element | null
+      if (target?.closest('[data-watch-status-menu="true"]')) return
       if (
         menuContainerRef.current &&
         !menuContainerRef.current.contains(event.target as Node)
@@ -70,10 +117,73 @@ export function ContentCard({
     ? getWatchlistCategoryMeta(currentStatus).label
     : null
 
+  const ratingValue = Number(content.rating || 0)
+  const ratingDash = Math.max(0, Math.min(100, Math.round(ratingValue * 10)))
+  const typeLabel =
+    content.type === "movie"
+      ? "Film"
+      : content.type === "anime"
+        ? "Anime"
+        : "Series"
+
+  const handleSaveTicket = async (event: React.MouseEvent<HTMLButtonElement>) => {
+    event.preventDefault()
+    event.stopPropagation()
+    if (saving || saved) return
+
+    setSaving(true)
+    const result = await saveToWatchlist(
+      {
+        id: content.id,
+        type: content.type,
+        title: content.title,
+        description: content.description,
+        releaseDate: content.releaseDate,
+        rating: content.rating,
+        backdropUrl: content.backdropUrl,
+        posterUrl: content.posterUrl,
+      },
+      "WANT_TO_WATCH"
+    )
+    setSaving(false)
+
+    if (!result.ok) {
+      if (result.unauthorized) {
+        router.push(
+          `/login?callbackUrl=${encodeURIComponent(window.location.pathname)}`
+        )
+      }
+      return
+    }
+
+    setSaved(true)
+    router.refresh()
+  }
+
   return (
     <div
-      onClick={() => router.push(detailsUrl)}
+      ref={cardRef}
+      onPointerDown={(event) => {
+        pointerTypeRef.current = event.pointerType
+      }}
+      onPointerLeave={(event) => {
+        if (!isProviderCard && event.pointerType === "mouse" && !menuOpen) {
+          setDetailsOpen(false)
+        }
+      }}
+      onClick={() => {
+        if (!isProviderCard && pointerTypeRef.current !== "mouse" && !ticketOpen) {
+          setTicketOpen(true)
+          return
+        }
+        router.push(detailsUrl)
+      }}
       onKeyDown={(event) => {
+        if (event.key === "Escape" && (ticketOpen || detailsOpen)) {
+          setTicketOpen(false)
+          setDetailsOpen(false)
+          return
+        }
         if (event.key === "Enter" || event.key === " ") router.push(detailsUrl)
       }}
       role="link"
@@ -83,9 +193,9 @@ export function ContentCard({
           ? `aspect-video border border-white/10 transition-[transform,border-color,box-shadow] duration-300 ease-out hover:border-white/30 hover:shadow-2xl ${
               menuOpen || prefersReducedMotion ? "" : "hover:-translate-y-0.5"
             }`
-          : `aspect-[2/3] transition-transform duration-200 ease-out will-change-transform ${
-              menuOpen || prefersReducedMotion ? "" : "hover:scale-[1.04]"
-            }`
+          : `${ticketStyles.card} aspect-[2/3] ${
+              ticketOpen || menuOpen ? ticketStyles.open : ""
+            } ${detailsOpen ? ticketStyles.det : ""}`
       } ${
         menuOpen ? "z-40" : ""
       }`}
@@ -102,16 +212,8 @@ export function ContentCard({
         )}
 
         {/* Overlay on Hover */}
-        <div
-          className={`absolute inset-0 z-10 flex flex-col justify-end transition-opacity duration-200 ${
-            isProviderCard
-              ? "bg-gradient-to-t from-black/95 via-black/35 to-transparent p-3 opacity-100 sm:p-4"
-              : `bg-gradient-to-t from-black via-black/60 to-transparent p-4 ${
-                  menuOpen ? "opacity-100" : "opacity-0 group-hover:opacity-100"
-                }`
-          }`}
-        >
-          {isProviderCard ? (
+        {isProviderCard ? (
+          <div className="absolute inset-0 z-10 flex flex-col justify-end bg-gradient-to-t from-black/95 via-black/35 to-transparent p-3 opacity-100 transition-opacity duration-200 sm:p-4">
             <div className="flex min-w-0 items-end justify-between gap-3">
               <div className="min-w-0 flex-1">
                 <h3 className="truncate text-sm font-bold text-white sm:text-base">
@@ -167,57 +269,144 @@ export function ContentCard({
                 </Link>
               </div>
             </div>
-          ) : (
-          <div className="space-y-2">
-            <h3 className="text-sm font-bold text-white line-clamp-1">
-              {content.title}
-            </h3>
-
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-1.5 text-[10px] font-medium text-gray-300">
-                <span className="flex items-center gap-0.5 text-orange-400">
-                  <Star className="h-3 w-3 fill-current" />
-                  {content.rating}
-                </span>
-                <span>•</span>
-                <span>{content.releaseDate}</span>
-                <span>•</span>
-                <span className="uppercase">{content.type}</span>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2 pt-2">
-              <Link
-                href={`${detailsUrl}?play=1#player`}
-                onClick={(event) => event.stopPropagation()}
-                aria-label={`Play ${content.title}`}
-                className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-white shadow-lg transition-transform hover:scale-110"
-              >
-                <Play className="h-4 w-4 fill-current ml-0.5" />
-              </Link>
-              {!hideAddAction && (
-                <QuickAddButton
-                  item={content}
-                  className="flex h-8 w-8 items-center justify-center rounded-full bg-white/20 text-white backdrop-blur-md transition-transform hover:scale-110 hover:bg-white/30"
-                />
-              )}
-              <Link
-                href={detailsUrl}
-                onClick={(event) => event.stopPropagation()}
-                aria-label={`View ${content.title} details`}
-                className="ml-auto flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-white transition-transform hover:scale-110 hover:bg-white/20"
-              >
-                <Info className="h-4 w-4" />
-              </Link>
-            </div>
           </div>
-          )}
-        </div>
+        ) : (
+          <div
+            className={ticketStyles.stub}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <button
+              type="button"
+              className={ticketStyles.head}
+              aria-expanded={ticketOpen}
+              onClick={() => {
+                if (pointerTypeRef.current !== "mouse") {
+                  setTicketOpen((prev) => {
+                    if (prev) setDetailsOpen(false)
+                    return !prev
+                  })
+                } else {
+                  router.push(detailsUrl)
+                }
+              }}
+            >
+              <span className={ticketStyles.headText}>
+                <em className={ticketStyles.headEyebrow}>
+                  {content.genres[0] || typeLabel}
+                </em>
+                <h3 className={ticketStyles.headTitle}>{content.title}</h3>
+              </span>
+              <span
+                className={ticketStyles.seal}
+                role="img"
+                aria-label={`Rating ${ratingValue.toFixed(1)} out of 10`}
+              >
+                <svg viewBox="0 0 40 40">
+                  <circle cx="20" cy="20" r="18.5" strokeWidth="0.6" />
+                  <circle
+                    cx="20"
+                    cy="20"
+                    r="18.5"
+                    strokeWidth="2.6"
+                    pathLength={100}
+                    strokeDasharray={`${ratingDash} 100`}
+                  />
+                </svg>
+                {ratingValue.toFixed(1)}
+              </span>
+            </button>
+
+            <div className={ticketStyles.body}>
+              <div className={ticketStyles.bodyLeft}>
+                <div className={ticketStyles.meta}>
+                  <span>{content.releaseDate || "—"}</span>
+                  <i />
+                  <span>{typeLabel}</span>
+                  <i />
+                  <span>{content.duration || `${ratingValue.toFixed(1)}★`}</span>
+                </div>
+                <div className={ticketStyles.acts}>
+                  {!hideAddAction ? (
+                    <button
+                      type="button"
+                      className={ticketStyles.saveBtn}
+                      aria-pressed={saved}
+                      disabled={saving}
+                      onClick={handleSaveTicket}
+                    >
+                      <span className={`${ticketStyles.ico} ${ticketStyles.saveIco}`} />
+                      <span>{saved ? "Saved" : "Save"}</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => router.push(detailsUrl)}
+                    >
+                      <span className={ticketStyles.ico} />
+                      <span>Open</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className={ticketStyles.aboutBtn}
+                    aria-expanded={detailsOpen}
+                    onClick={() => {
+                      setTicketOpen(true)
+                      setDetailsOpen((prev) => !prev)
+                    }}
+                  >
+                    <span className={`${ticketStyles.ico} ${ticketStyles.aboutIco}`} />
+                    <span>{detailsOpen ? "Close" : "Details"}</span>
+                  </button>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                aria-label={`Play ${content.title}`}
+                className={`${ticketStyles.play} ${tearing ? ticketStyles.tearing : ""}`}
+                onClick={() => {
+                  setTearing(true)
+                  window.setTimeout(() => {
+                    router.push(`${detailsUrl}?play=1#player`)
+                  }, 180)
+                }}
+              >
+                <svg viewBox="0 0 10 12" aria-hidden="true">
+                  <path d="M0 0l10 6-10 6z" />
+                </svg>
+                <b>PLAY</b>
+              </button>
+            </div>
+
+            <dl className={ticketStyles.more}>
+              <div className={ticketStyles.moreRow}>
+                <dt>Genre</dt>
+                <i />
+                <dd>{content.genres.slice(0, 2).join(", ") || typeLabel}</dd>
+              </div>
+              <div className={ticketStyles.moreRow}>
+                <dt>Release</dt>
+                <i />
+                <dd>{content.fullReleaseDate || content.releaseDate || "—"}</dd>
+              </div>
+              <div className={ticketStyles.moreRow}>
+                <dt>Page</dt>
+                <i />
+                <dd>
+                  <Link href={detailsUrl} className="underline">
+                    Open Info
+                  </Link>
+                </dd>
+              </div>
+            </dl>
+          </div>
+        )}
 
         {/* Badges */}
         <div className="absolute left-2 top-2 z-10 flex flex-col gap-1">
           {content.rating > 8.5 && (
-            <span className="bg-primary/90 px-1.5 py-0.5 text-[8px] font-bold text-white rounded backdrop-blur-sm">
+            <span className="rounded bg-primary/90 px-1.5 py-0.5 text-[8px] font-bold text-white">
               TOP RATED
             </span>
           )}
@@ -254,6 +443,7 @@ export function ContentCard({
             open={menuOpen}
             currentStatus={currentStatus}
             align="right"
+            anchorRef={menuContainerRef}
             onSelect={(nextStatus) => {
               setMenuOpen(false)
               onStatusChange(content, nextStatus)

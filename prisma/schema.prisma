@@ -185,3 +185,58 @@ model CommentLike {
 
   @@unique([commentId, userId])
 }
+
+model XtreamProvider {
+  id                  String         @id @default(cuid())
+  name                String         @default("Xtream Live TV")
+  serverUrl           String
+  username            String
+  passwordEncrypted   String
+  allowPrivateNetwork Boolean        @default(false)
+  isActive            Boolean        @default(true)
+  isPublished         Boolean        @default(false)
+  lastSyncedAt        DateTime?
+  lastStatus          String?
+  lastError           String?
+  categories          LiveCategory[]
+  channels            LiveChannel[]
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+}
+
+model LiveCategory {
+  id         String         @id @default(cuid())
+  providerId String
+  externalId String
+  name       String
+  sortOrder  Int            @default(0)
+  isSelected Boolean        @default(true)
+  provider   XtreamProvider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  channels   LiveChannel[]
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+
+  @@unique([providerId, externalId])
+  @@index([providerId, sortOrder])
+}
+
+model LiveChannel {
+  id               String         @id @default(cuid())
+  providerId       String
+  categoryId       String?
+  externalStreamId String
+  channelNumber    Int?
+  name             String
+  logoUrl          String?
+  epgChannelId     String?
+  isAvailable      Boolean        @default(true)
+  provider         XtreamProvider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  category         LiveCategory?  @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  @@unique([providerId, externalStreamId])
+  @@index([providerId, categoryId])
+  @@index([providerId, channelNumber])
+  @@index([name])
+}

@@ -10,6 +10,7 @@ import {
   Users,
   Settings,
   Play,
+  Radio,
 } from "lucide-react"
 
 export default async function AdminLayout({
@@ -24,11 +25,13 @@ export default async function AdminLayout({
 
   return (
     <div className="flex min-h-screen bg-black text-white">
-      <div className="fixed left-0 right-0 top-0 z-50 flex h-16 items-center border-b border-white/10 bg-zinc-950 px-5 md:hidden">
+      <div className="fixed left-0 right-0 top-0 z-50 flex h-16 items-center border-b border-white/10 bg-zinc-950/95 px-4 backdrop-blur-md md:hidden">
         <Link href="/admin" className="text-lg font-bold">
           Orange<span className="text-primary">Admin</span>
         </Link>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-1">
+          <Link href="/admin" aria-label="Dashboard" className="rounded-lg p-2 text-gray-400 hover:bg-white/5 hover:text-white"><LayoutDashboard className="h-5 w-5" /></Link>
+          <Link href="/admin/live-tv" aria-label="Live TV" className="rounded-lg p-2 text-gray-400 hover:bg-white/5 hover:text-white"><Radio className="h-5 w-5" /></Link>
           <Link href="/admin/users" aria-label="Users" className="rounded-lg p-2 text-gray-400 hover:bg-white/5 hover:text-white"><Users className="h-5 w-5" /></Link>
           <Link href="/admin/settings" aria-label="Settings" className="rounded-lg p-2 text-gray-400 hover:bg-white/5 hover:text-white"><Settings className="h-5 w-5" /></Link>
         </div>
@@ -46,6 +49,7 @@ export default async function AdminLayout({
 
         <nav className="space-y-1">
           <AdminNavItem href="/admin" icon={LayoutDashboard} label="Dashboard" />
+          <AdminNavItem href="/admin/live-tv" icon={Radio} label="Live TV (Xtream)" />
           <AdminNavItem href="/admin/users" icon={Users} label="Users" />
           <AdminNavItem href="/admin/settings" icon={Settings} label="Settings" />
         </nav>

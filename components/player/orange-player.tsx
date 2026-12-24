@@ -31,6 +31,7 @@ import {
   MOCK_SUBTITLES,
   getSubtitleInlineStyle,
   getSubtitleTextClass,
+  type LiveChannelQuery,
   type LiveMediaQuery,
   type MockEpisode,
   type MockSeason,
@@ -41,10 +42,25 @@ import {
 } from "./player-types";
 import { useHlsPlayback } from "./use-hls-playback";
 
+export interface LiveTunerControls {
+  channelNumber?: number;
+  channelName: string;
+  logoUrl?: string | null;
+  onPrevChannel?: () => void;
+  onNextChannel?: () => void;
+  onLastChannel?: () => void;
+  hasLastChannel?: boolean;
+  isExpanded?: boolean;
+  onToggleExpand?: () => void;
+  previousChannelName?: string;
+}
+
 interface OrangePlayerProps {
   metadata: PlayerMediaMetadata;
   initialTimeSeconds?: number;
   liveQuery?: LiveMediaQuery;
+  liveChannel?: LiveChannelQuery;
+  liveTuner?: LiveTunerControls;
   onSwitchToExternalServer?: () => void;
   externalServerLabel?: string;
   onProgressUpdate?: (
@@ -62,6 +78,8 @@ export function OrangePlayer({
   metadata,
   initialTimeSeconds = 742,
   liveQuery,
+  liveChannel,
+  liveTuner,
   onSwitchToExternalServer,
   externalServerLabel,
   onProgressUpdate,
@@ -73,7 +91,8 @@ export function OrangePlayer({
     setActiveLiveQuery(liveQuery);
   }, [liveQuery]);
 
-  const isLiveMode = Boolean(activeLiveQuery);
+  const isLiveMode = Boolean(activeLiveQuery || liveChannel);
+  const isLiveChannel = metadata.mediaType === "live";
   const containerRef = React.useRef<HTMLDivElement>(null);
   const hideTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -100,7 +119,7 @@ export function OrangePlayer({
   const isWide   = playerWidth >= 640;
   // ────────────────────────────────────────────────────────────────────────
 
-  const live = useHlsPlayback(activeLiveQuery);
+  const live = useHlsPlayback(activeLiveQuery, liveChannel);
 
   const [activeSeason, setActiveSeason] = React.useState(
     metadata.seasonNumber ?? 1
@@ -834,55 +853,130 @@ export function OrangePlayer({
           )}
       </div>
 
-      {/* Loading / Buffering Overlay */}
-      {showLiveLoading && (
-        <div className="pointer-events-none absolute inset-0 z-15 flex items-center justify-center bg-black/45">
-          <div className="flex items-center gap-3 rounded-full border border-white/15 bg-black/75 px-4 py-2 text-xs font-medium text-white/85 backdrop-blur-md">
-            <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/25 border-t-white" />
-            <span>
-              {live.status === "buffering" ? "Buffering..." : "Loading stream..."}
-            </span>
-          </div>
+      {/* Channel Bug (top-right) for Live Tuner */}
+      {liveTuner && (
+        <div className="pointer-events-none absolute right-3.5 top-3.5 z-10 opacity-90">
+          {liveTuner.logoUrl ? (
+            <div className="flex h-8 w-14 items-center justify-center overflow-hidden rounded-md border border-white/10 bg-[#14110F]/90 p-1">
+              <img
+                src={liveTuner.logoUrl}
+                alt={liveTuner.channelName}
+                className="h-full w-full object-contain"
+              />
+            </div>
+          ) : (
+            <div className="flex h-8 min-w-[3.5rem] items-center justify-center rounded-md border border-white/15 bg-[#14110F]/90 px-2 text-xs font-bold text-[#F4EFEA]">
+              {liveTuner.channelNumber ?? "TV"}
+            </div>
+          )}
         </div>
+      )}
+
+      {/* Loading / Buffering / Tuning Sweep Overlay */}
+      {showLiveLoading && (
+        liveTuner && live.status === "loading" ? (
+          <div className="pointer-events-none absolute inset-0 z-15 flex flex-col items-center justify-center gap-2.5 bg-[#0B0A09]/95 p-5 text-center">
+            <div
+              className="pointer-events-none absolute inset-x-0 h-[3px] bg-[#ED773C] shadow-[0_0_24px_6px_rgba(237,119,60,0.5)] motion-reduce:hidden"
+              style={{ animation: "tuner-sweep 0.7s ease-in-out infinite alternate" }}
+            />
+            {liveTuner.logoUrl ? (
+              <div className="flex h-14 w-24 items-center justify-center overflow-hidden rounded-md border border-[#2E2621] bg-[#14110F] p-2">
+                <img
+                  src={liveTuner.logoUrl}
+                  alt={liveTuner.channelName}
+                  className="h-full w-full object-contain"
+                />
+              </div>
+            ) : (
+              <div className="flex h-14 w-24 items-center justify-center rounded-md border border-[#2E2621] bg-[#14110F] text-lg font-bold text-[#ED773C]">
+                {liveTuner.channelNumber ?? "TV"}
+              </div>
+            )}
+            <b className="text-sm font-semibold text-[#F4EFEA]">
+              Tuning {liveTuner.channelNumber ?? ""} {liveTuner.channelName}
+            </b>
+          </div>
+        ) : (
+          <div className="pointer-events-none absolute inset-0 z-15 flex items-center justify-center bg-black/45">
+            <div className="flex items-center gap-3 rounded-full border border-white/15 bg-black/75 px-4 py-2 text-xs font-medium text-white/85 backdrop-blur-md">
+              <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/25 border-t-white" />
+              <span>
+                {live.status === "buffering" ? "Buffering..." : "Loading stream..."}
+              </span>
+            </div>
+          </div>
+        )
       )}
 
       {/* Error & Retry Overlay */}
       {showLiveError && (
         <div
-          className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-black/85 px-6 text-center backdrop-blur-sm"
+          className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-[#0B0A09]/95 px-6 text-center"
           onClick={(e) => e.stopPropagation()}
         >
-          <AlertCircle className="h-9 w-9 text-white/75" />
-          <p className="mt-3 max-w-md text-sm font-medium text-white">
-            {live.errorMessage || "Unable to play this stream."}
-          </p>
-          <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
-            <button
-              type="button"
-              onClick={live.retry}
-              className="rounded-lg bg-white px-4 py-2 text-xs font-semibold text-black transition hover:bg-white/90"
-            >
-              Retry
-            </button>
-            {live.sources.length > 1 && (
-              <button
-                type="button"
-                onClick={() => setActiveMenu("sources")}
-                className="rounded-lg border border-white/20 px-4 py-2 text-xs font-medium text-white/85 transition hover:bg-white/10"
-              >
-                Switch Source
-              </button>
-            )}
-            {onSwitchToExternalServer && (
-              <button
-                type="button"
-                onClick={onSwitchToExternalServer}
-                className="rounded-lg border border-white/20 bg-white/10 px-4 py-2 text-xs font-medium text-white transition hover:bg-white/20"
-              >
-                Use {externalServerLabel || "Server 1"}
-              </button>
-            )}
-          </div>
+          {liveTuner ? (
+            <>
+              <h3 className="text-base font-bold text-[#F4EFEA] sm:text-lg">
+                This channel is off air
+              </h3>
+              <p className="mt-1 text-xs text-[#A79E96] sm:text-sm">
+                The stream isn&apos;t responding.
+              </p>
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
+                {liveTuner.hasLastChannel && liveTuner.onLastChannel && (
+                  <button
+                    type="button"
+                    onClick={liveTuner.onLastChannel}
+                    className="min-h-[40px] rounded-md bg-[#ED773C] px-4 py-2 text-xs font-semibold text-[#160B04] transition hover:bg-[#ff8a4f]"
+                  >
+                    Back to {liveTuner.previousChannelName || "previous channel"}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={live.retry}
+                  className="min-h-[40px] rounded-md border border-[#2E2621] bg-transparent px-4 py-2 text-xs font-medium text-[#F4EFEA] transition hover:border-[#ED773C]"
+                >
+                  Retry
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <AlertCircle className="h-9 w-9 text-white/75" />
+              <p className="mt-3 max-w-md text-sm font-medium text-white">
+                {live.errorMessage || "Unable to play this stream."}
+              </p>
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={live.retry}
+                  className="rounded-lg bg-white px-4 py-2 text-xs font-semibold text-black transition hover:bg-white/90"
+                >
+                  Retry
+                </button>
+                {live.sources.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => setActiveMenu("sources")}
+                    className="rounded-lg border border-white/20 px-4 py-2 text-xs font-medium text-white/85 transition hover:bg-white/10"
+                  >
+                    Switch Source
+                  </button>
+                )}
+                {onSwitchToExternalServer && (
+                  <button
+                    type="button"
+                    onClick={onSwitchToExternalServer}
+                    className="rounded-lg border border-white/20 bg-white/10 px-4 py-2 text-xs font-medium text-white transition hover:bg-white/20"
+                  >
+                    Use {externalServerLabel || "Server 1"}
+                  </button>
+                )}
+              </div>
+            </>
+          )}
         </div>
       )}
 
@@ -1011,16 +1105,18 @@ export function OrangePlayer({
           </div>
         )}
 
-        <PlayerTimeline
-          currentTime={currentTime}
-          duration={activeDuration}
-          bufferedTime={bufferedTime}
-          seekableRange={isLiveMode ? live.seekableRange : undefined}
-          isLiveStream={isLiveMode ? live.isLiveStream : false}
-          onSeek={seekTo}
-          onDragStateChange={setIsTimelineDragging}
-          onHoverTimeChange={setHoverTime}
-        />
+        {!isLiveChannel && (
+          <PlayerTimeline
+            currentTime={currentTime}
+            duration={activeDuration}
+            bufferedTime={bufferedTime}
+            seekableRange={isLiveMode ? live.seekableRange : undefined}
+            isLiveStream={isLiveMode ? live.isLiveStream : false}
+            onSeek={seekTo}
+            onDragStateChange={setIsTimelineDragging}
+            onHoverTimeChange={setHoverTime}
+          />
+        )}
 
         <div className={`mt-1.5 flex items-center justify-between ${isNarrow ? "gap-0.5" : "gap-2"}`}>
           {/* Left Controls */}
@@ -1037,45 +1133,96 @@ export function OrangePlayer({
               )}
             </ControlButton>
 
-            {/* Seek back — icon-only on narrow, label on wider */}
-            <button
-              type="button"
-              aria-label={`Seek back ${seekSeconds} seconds`}
-              title={`Seek back ${seekSeconds}s`}
-              onClick={() => seekBy(-seekSeconds)}
-              className={`flex items-center gap-1 rounded-full text-white/85 transition hover:bg-white/10 hover:text-white active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 ${
-                isNarrow
-                  ? "h-9 w-9 justify-center px-0"
-                  : "h-9 px-2 sm:h-10 sm:px-2.5"
-              }`}
-            >
-              <RotateCcw className={`${isNarrow ? "h-4 w-4" : "h-4 w-4 sm:h-[18px] sm:w-[18px]"}`} />
-              {!isNarrow && (
-                <span className="text-[11px] font-semibold tabular-nums">
-                  {seekSeconds}
-                </span>
-              )}
-            </button>
+            {isLiveChannel && (
+              <span className="inline-flex items-center gap-1.5 rounded bg-[#ED773C] px-2 py-0.5 text-[11px] font-bold tracking-wider text-[#160B04]">
+                LIVE
+              </span>
+            )}
 
-            {/* Seek forward — icon-only on narrow, label on wider */}
-            <button
-              type="button"
-              aria-label={`Seek forward ${seekSeconds} seconds`}
-              title={`Seek forward ${seekSeconds}s`}
-              onClick={() => seekBy(seekSeconds)}
-              className={`flex items-center gap-1 rounded-full text-white/85 transition hover:bg-white/10 hover:text-white active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 ${
-                isNarrow
-                  ? "h-9 w-9 justify-center px-0"
-                  : "h-9 px-2 sm:h-10 sm:px-2.5"
-              }`}
-            >
-              <RotateCw className={`${isNarrow ? "h-4 w-4" : "h-4 w-4 sm:h-[18px] sm:w-[18px]"}`} />
-              {!isNarrow && (
-                <span className="text-[11px] font-semibold tabular-nums">
-                  {seekSeconds}
-                </span>
-              )}
-            </button>
+            {liveTuner && isWide && (
+              <span className="max-w-[200px] truncate text-xs font-medium text-[#F4EFEA]">
+                {liveTuner.channelNumber ? `${liveTuner.channelNumber} · ` : ""}
+                {liveTuner.channelName}
+              </span>
+            )}
+
+            {liveTuner?.onPrevChannel && (
+              <button
+                type="button"
+                aria-label="Previous channel"
+                onClick={liveTuner.onPrevChannel}
+                className="min-h-[34px] rounded-md border border-white/20 bg-black/60 px-2.5 py-1 text-xs font-medium text-white transition hover:border-[#ED773C]"
+              >
+                CH −
+              </button>
+            )}
+
+            {liveTuner?.onNextChannel && (
+              <button
+                type="button"
+                aria-label="Next channel"
+                onClick={liveTuner.onNextChannel}
+                className="min-h-[34px] rounded-md border border-white/20 bg-black/60 px-2.5 py-1 text-xs font-medium text-white transition hover:border-[#ED773C]"
+              >
+                CH +
+              </button>
+            )}
+
+            {liveTuner?.onLastChannel && (
+              <button
+                type="button"
+                aria-label="Last channel"
+                disabled={!liveTuner.hasLastChannel}
+                onClick={liveTuner.onLastChannel}
+                className="min-h-[34px] rounded-md border border-white/20 bg-black/60 px-2.5 py-1 text-xs font-medium text-white transition hover:border-[#ED773C] disabled:opacity-40"
+              >
+                Last
+              </button>
+            )}
+
+            {/* Seek back — hidden for Live TV */}
+            {!isLiveChannel && (
+              <button
+                type="button"
+                aria-label={`Seek back ${seekSeconds} seconds`}
+                title={`Seek back ${seekSeconds}s`}
+                onClick={() => seekBy(-seekSeconds)}
+                className={`flex items-center gap-1 rounded-full text-white/85 transition hover:bg-white/10 hover:text-white active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 ${
+                  isNarrow
+                    ? "h-9 w-9 justify-center px-0"
+                    : "h-9 px-2 sm:h-10 sm:px-2.5"
+                }`}
+              >
+                <RotateCcw className={`${isNarrow ? "h-4 w-4" : "h-4 w-4 sm:h-[18px] sm:w-[18px]"}`} />
+                {!isNarrow && (
+                  <span className="text-[11px] font-semibold tabular-nums">
+                    {seekSeconds}
+                  </span>
+                )}
+              </button>
+            )}
+
+            {/* Seek forward — hidden for Live TV */}
+            {!isLiveChannel && (
+              <button
+                type="button"
+                aria-label={`Seek forward ${seekSeconds} seconds`}
+                title={`Seek forward ${seekSeconds}s`}
+                onClick={() => seekBy(seekSeconds)}
+                className={`flex items-center gap-1 rounded-full text-white/85 transition hover:bg-white/10 hover:text-white active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 ${
+                  isNarrow
+                    ? "h-9 w-9 justify-center px-0"
+                    : "h-9 px-2 sm:h-10 sm:px-2.5"
+                }`}
+              >
+                <RotateCw className={`${isNarrow ? "h-4 w-4" : "h-4 w-4 sm:h-[18px] sm:w-[18px]"}`} />
+                {!isNarrow && (
+                  <span className="text-[11px] font-semibold tabular-nums">
+                    {seekSeconds}
+                  </span>
+                )}
+              </button>
+            )}
 
             {/* Volume — hide slider expand on narrow to save space */}
             <div
@@ -1119,8 +1266,8 @@ export function OrangePlayer({
               )}
             </div>
 
-            {/* Time display — shorter format on narrow */}
-            {!isNarrow && (
+            {/* Time display — hidden for Live TV */}
+            {!isNarrow && !isLiveChannel && (
               <span className="ml-1 text-xs font-medium tabular-nums text-white/80 sm:text-sm">
                 {formatPlaybackTime(currentTime)}
                 <span className="text-white/40">
@@ -1197,6 +1344,17 @@ export function OrangePlayer({
               >
                 <PictureInPicture2 className="h-4 w-4 sm:h-5 sm:w-5" />
               </ControlButton>
+            )}
+
+            {/* Expand (Theater) for Live Tuner */}
+            {liveTuner?.onToggleExpand && isWide && (
+              <button
+                type="button"
+                onClick={liveTuner.onToggleExpand}
+                className="min-h-[34px] rounded-md border border-white/20 bg-black/60 px-2.5 py-1 text-xs font-medium text-white transition hover:border-[#ED773C]"
+              >
+                {liveTuner.isExpanded ? "Shrink" : "Expand"}
+              </button>
             )}
 
             {/* Fullscreen — ALWAYS visible, never hidden */}

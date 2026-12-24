@@ -11,6 +11,8 @@ import { CommentsSection } from "@/components/comments-section"
 import { ExpandableDescription } from "@/components/expandable-description"
 import { HeroBackdropStage } from "@/components/hero-backdrop"
 import { PageEdgeBlur } from "@/components/page-edge-blur"
+import { getReleaseStatus } from "@/lib/release-status"
+import { UnreleasedBadge, UnreleasedPlayerCard } from "@/components/unreleased-notice"
 
 export default async function MovieDetailsPage({ params }: { params: { id: string } }) {
   const data = await getMovieDetails(params.id)
@@ -21,6 +23,10 @@ export default async function MovieDetailsPage({ params }: { params: { id: strin
   const videos = (data.videos?.results || []).filter((video: any) => video.site === "YouTube" && ["Trailer", "Teaser"].includes(video.type)).slice(0, 6)
   const playerSources = getMoviePlayerSources(params.id)
   const playerUrl = playerSources[0].url
+  const releaseStatus = getReleaseStatus({
+    releaseDate: data.release_date || movie.releaseDate,
+    status: data.status,
+  })
 
   return (
     <div className="min-h-screen text-white">
@@ -35,7 +41,7 @@ export default async function MovieDetailsPage({ params }: { params: { id: strin
           />
         </div>
 
-        <div className="relative z-10 w-full px-5 pb-10 pt-[max(7rem,26svh)] sm:px-8 sm:pt-[30svh] md:px-12 md:pb-14 md:pt-[34svh] lg:px-16">
+        <div className="relative z-30 w-full px-5 pb-10 pt-[max(7rem,26svh)] sm:px-8 sm:pt-[30svh] md:px-12 md:pb-14 md:pt-[34svh] lg:px-16">
           <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
             <div className="space-y-5">
               <div className="flex flex-wrap items-center gap-3 text-sm">
@@ -59,6 +65,10 @@ export default async function MovieDetailsPage({ params }: { params: { id: strin
                 text={movie.description || "No synopsis is available for this title."}
                 className="max-w-2xl text-sm leading-6 text-gray-300 sm:text-base"
               />
+
+              {releaseStatus.isUnreleased && (
+                <UnreleasedBadge releaseDateLabel={releaseStatus.releaseDateLabel} />
+              )}
 
               <div className="flex items-center gap-3 pt-1">
                 <a href="#player" className="flex h-12 items-center gap-2 rounded-full bg-white px-7 text-base font-bold text-black transition hover:bg-primary hover:text-white">
@@ -108,7 +118,7 @@ export default async function MovieDetailsPage({ params }: { params: { id: strin
         )}
 
         {videos.length > 0 && (
-          <section className="py-4">
+          <section id="trailers" className="scroll-mt-28 py-4">
             <h2 className="mb-6 text-2xl font-bold">Trailers</h2>
             <EpisodeCarousel>
               {videos.map((video: any) => (
@@ -128,7 +138,15 @@ export default async function MovieDetailsPage({ params }: { params: { id: strin
 
         <section id="player" className="scroll-mt-28 py-10">
           <h2 className="mb-6 text-2xl font-bold">Watch {movie.title}</h2>
-          <VideoPlayer title={movie.title} embedUrl={playerUrl} sources={playerSources} history={{ tmdbId: params.id, type: "movie", title: movie.title, description: movie.description, releaseDate: movie.releaseDate, rating: Number(movie.rating), backdropUrl: movie.backdropUrl, posterUrl: movie.posterUrl }} />
+          {releaseStatus.isUnreleased ? (
+            <UnreleasedPlayerCard
+              title={movie.title}
+              releaseDateLabel={releaseStatus.releaseDateLabel}
+              hasTrailers={videos.length > 0}
+            />
+          ) : (
+            <VideoPlayer title={movie.title} embedUrl={playerUrl} sources={playerSources} history={{ tmdbId: params.id, type: "movie", title: movie.title, description: movie.description, releaseDate: movie.releaseDate, rating: Number(movie.rating), backdropUrl: movie.backdropUrl, posterUrl: movie.posterUrl }} />
+          )}
         </section>
       </div>
 

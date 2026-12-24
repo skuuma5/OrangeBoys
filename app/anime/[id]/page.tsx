@@ -12,6 +12,8 @@ import { CommentsSection } from "@/components/comments-section"
 import { ExpandableDescription } from "@/components/expandable-description"
 import { HeroBackdropStage } from "@/components/hero-backdrop"
 import { PageEdgeBlur } from "@/components/page-edge-blur"
+import { getReleaseStatus } from "@/lib/release-status"
+import { UnreleasedBadge, UnreleasedPlayerCard } from "@/components/unreleased-notice"
 
 export default async function AnimeDetailsPage({
   params,
@@ -33,6 +35,11 @@ export default async function AnimeDetailsPage({
   const videos = (data.videos?.results || []).filter((video: any) => video.site === "YouTube" && ["Trailer", "Teaser"].includes(video.type)).slice(0, 6)
   const playerSources = getTVPlayerSources(params.id, activeSeason, activeEpisode)
   const playerUrl = playerSources[0].url
+  const releaseStatus = getReleaseStatus({
+    releaseDate: data.first_air_date,
+    status: data.status,
+    hasEpisodes: episodes.length > 0,
+  })
 
   return (
     <div className="min-h-screen text-white">
@@ -47,7 +54,7 @@ export default async function AnimeDetailsPage({
           />
         </div>
 
-        <div className="relative z-10 w-full px-5 pb-10 pt-[max(7rem,26svh)] sm:px-8 sm:pt-[30svh] md:px-12 md:pb-14 md:pt-[34svh] lg:px-16">
+        <div className="relative z-30 w-full px-5 pb-10 pt-[max(7rem,26svh)] sm:px-8 sm:pt-[30svh] md:px-12 md:pb-14 md:pt-[34svh] lg:px-16">
           <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
             <div className="space-y-5">
               {anime.genres[0] && <p className="font-medium text-gray-200">{anime.genres[0]}</p>}
@@ -74,6 +81,9 @@ export default async function AnimeDetailsPage({
                 text={anime.description || "No synopsis is available for this anime."}
                 className="max-w-2xl text-sm leading-6 text-gray-300 sm:text-base"
               />
+              {releaseStatus.isUnreleased && (
+                <UnreleasedBadge releaseDateLabel={releaseStatus.releaseDateLabel} />
+              )}
               <div className="flex items-center gap-3 pt-1">
                 <a
                   href="#player"
@@ -212,23 +222,31 @@ export default async function AnimeDetailsPage({
             <span className="h-6 w-1.5 rounded-full bg-primary" />
             Watch {anime.title} (S{activeSeason}:E{activeEpisode})
           </h2>
-          <VideoPlayer
-            title={`${anime.title} - S${activeSeason}:E${activeEpisode}`}
-            embedUrl={playerUrl}
-            sources={playerSources}
-            history={{
-              tmdbId: params.id,
-              type: "anime",
-              title: anime.title,
-              description: anime.description,
-              releaseDate: anime.releaseDate,
-              rating: Number(anime.rating),
-              backdropUrl: anime.backdropUrl,
-              posterUrl: anime.posterUrl,
-              season: activeSeason,
-              episode: activeEpisode,
-            }}
-          />
+          {releaseStatus.isUnreleased ? (
+            <UnreleasedPlayerCard
+              title={anime.title}
+              releaseDateLabel={releaseStatus.releaseDateLabel}
+              hasTrailers={videos.length > 0}
+            />
+          ) : (
+            <VideoPlayer
+              title={`${anime.title} - S${activeSeason}:E${activeEpisode}`}
+              embedUrl={playerUrl}
+              sources={playerSources}
+              history={{
+                tmdbId: params.id,
+                type: "anime",
+                title: anime.title,
+                description: anime.description,
+                releaseDate: anime.releaseDate,
+                rating: Number(anime.rating),
+                backdropUrl: anime.backdropUrl,
+                posterUrl: anime.posterUrl,
+                season: activeSeason,
+                episode: activeEpisode,
+              }}
+            />
+          )}
         </section>
 
         {/* Cast Section */}
@@ -264,7 +282,7 @@ export default async function AnimeDetailsPage({
 
         {/* Trailers Section */}
         {videos.length > 0 && (
-          <section className="py-6">
+          <section id="trailers" className="scroll-mt-28 py-6">
             <h2 className="mb-6 flex items-center gap-2 text-2xl font-bold tracking-tight text-white">
               <span className="h-6 w-1.5 rounded-full bg-primary" />
               Trailers & Teasers

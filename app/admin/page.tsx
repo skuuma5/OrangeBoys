@@ -1,128 +1,350 @@
+import Link from "next/link"
 import {
   Users,
   Film,
   Tv,
-  Eye,
-  TrendingUp,
-  Settings
+  Radio,
+  Bookmark,
+  MessageSquare,
+  Shield,
+  ArrowUpRight,
+  Clock,
+  Settings,
 } from "lucide-react"
 import { prisma } from "@/lib/prisma"
 
+export const dynamic = "force-dynamic"
+
 export default async function AdminDashboard() {
-  const [totalUsers, totalContent, totalHistory] = await Promise.all([
+  const [
+    totalUsers,
+    adminUsers,
+    totalContent,
+    totalHistory,
+    totalWatchlist,
+    totalComments,
+    liveChannelsCount,
+    liveCategoriesCount,
+    liveProvider,
+    recentHistory,
+    recentUsers,
+  ] = await Promise.all([
     prisma.user.count(),
+    prisma.user.count({ where: { role: "ADMIN" } }),
     prisma.content.count(),
     prisma.history.count(),
+    prisma.watchlistItem.count(),
+    prisma.comment.count(),
+    prisma.liveChannel.count({ where: { isAvailable: true } }),
+    prisma.liveCategory.count({ where: { isSelected: true } }),
+    prisma.xtreamProvider.findFirst({
+      where: { isActive: true },
+      orderBy: { updatedAt: "desc" },
+      select: {
+        name: true,
+        isPublished: true,
+        lastSyncedAt: true,
+        lastStatus: true,
+      },
+    }),
+    prisma.history.findMany({
+      take: 6,
+      orderBy: { updatedAt: "desc" },
+      include: {
+        user: { select: { name: true, email: true } },
+        content: { select: { title: true, type: true, tmdbId: true } },
+      },
+    }),
+    prisma.user.findMany({
+      take: 5,
+      orderBy: { id: "desc" },
+      select: { id: true, name: true, email: true, role: true },
+    }),
   ])
-  const featuredContent = await prisma.content.findMany({
-    take: 4,
-    orderBy: { updatedAt: "desc" },
-    select: { title: true, type: true, updatedAt: true },
-  })
 
   const stats = [
-    { label: "Total Users", value: totalUsers.toLocaleString(), icon: Users, color: "text-blue-400", trend: "Live" },
-    { label: "Catalog Items", value: totalContent.toLocaleString(), icon: Film, color: "text-orange-400", trend: "Live" },
-    { label: "Watch History", value: totalHistory.toLocaleString(), icon: Tv, color: "text-purple-400", trend: "Live" },
-    { label: "Active Views", value: totalHistory.toLocaleString(), icon: Eye, color: "text-green-400", trend: "Live" },
+    {
+      label: "Users",
+      value: totalUsers.toLocaleString(),
+      sub: `${adminUsers} ${adminUsers === 1 ? "admin" : "admins"}`,
+      icon: Users,
+      accent: "text-sky-400 bg-sky-500/10",
+    },
+    {
+      label: "Live TV",
+      value: liveChannelsCount.toLocaleString(),
+      sub: `${liveCategoriesCount} categories`,
+      icon: Radio,
+      accent: "text-primary bg-primary/15",
+    },
+    {
+      label: "Watch History",
+      value: totalHistory.toLocaleString(),
+      sub: `${totalWatchlist.toLocaleString()} in My List`,
+      icon: Tv,
+      accent: "text-purple-400 bg-purple-500/10",
+    },
+    {
+      label: "Catalog & Comments",
+      value: totalContent.toLocaleString(),
+      sub: `${totalComments.toLocaleString()} comments`,
+      icon: Film,
+      accent: "text-emerald-400 bg-emerald-500/10",
+    },
   ]
 
-  const recentContent = featuredContent.map((item) => ({
-    title: item.title,
-    type: item.type === "anime" ? "Anime" : item.type === "series" ? "Series" : "Movie",
-    date: item.updatedAt.toLocaleDateString(),
-    status: "Published",
-  }))
+  const liveStatusLabel = !liveProvider
+    ? "Not configured"
+    : liveProvider.isPublished
+      ? "Published"
+      : "Draft (unpublished)"
 
   return (
-    <div className="space-y-8">
-      <div className="flex items-center justify-between">
+    <div className="mx-auto max-w-6xl space-y-6 pb-8">
+      {/* Header */}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-3xl font-bold">Dashboard</h1>
-          <p className="text-gray-400">Welcome back, Admin. Here's what's happening today.</p>
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+            Admin Dashboard
+          </h1>
+          <p className="mt-1 text-sm text-gray-400">
+            Live overview of users, Live TV, and viewer activity.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/admin/live-tv"
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-primary px-3.5 text-xs font-semibold text-white transition hover:opacity-90 sm:text-sm"
+          >
+            <Radio className="h-4 w-4" />
+            Live TV
+          </Link>
+          <Link
+            href="/admin/users"
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/10 bg-zinc-900 px-3.5 text-xs font-medium text-white transition hover:border-white/25 sm:text-sm"
+          >
+            <Users className="h-4 w-4" />
+            Users
+          </Link>
+          <Link
+            href="/admin/settings"
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/10 bg-zinc-900 px-3.5 text-xs font-medium text-white transition hover:border-white/25 sm:text-sm"
+          >
+            <Settings className="h-4 w-4" />
+            Settings
+          </Link>
         </div>
       </div>
 
-      {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        {stats.map((stat, i) => (
-          <div key={i} className="bg-zinc-900 border border-white/10 p-6 rounded-2xl space-y-4">
-            <div className="flex items-center justify-between">
-              <div className={`p-3 rounded-xl bg-white/5 ${stat.color}`}>
-                <stat.icon className="h-6 w-6" />
+      {/* Real Stats Grid (2 cols on mobile, 4 on desktop) */}
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        {stats.map((stat) => (
+          <div
+            key={stat.label}
+            className="rounded-2xl border border-white/10 bg-zinc-900/80 p-4 sm:p-5"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className={`rounded-xl p-2.5 ${stat.accent}`}>
+                <stat.icon className="h-5 w-5" />
               </div>
-              <div className="flex items-center gap-1 text-green-400 text-xs font-bold">
-                <TrendingUp className="h-3 w-3" />
-                {stat.trend}
-              </div>
+              <span className="text-[11px] font-medium text-gray-500">
+                Live DB
+              </span>
             </div>
-            <div>
-              <p className="text-sm text-gray-400">{stat.label}</p>
-              <h3 className="text-3xl font-bold">{stat.value}</h3>
+            <div className="mt-3">
+              <p className="text-xs font-medium text-gray-400">{stat.label}</p>
+              <p className="mt-0.5 text-2xl font-bold tabular-nums text-white sm:text-3xl">
+                {stat.value}
+              </p>
+              <p className="mt-1 truncate text-xs text-gray-500">{stat.sub}</p>
             </div>
           </div>
         ))}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Recent Activity */}
-        <div className="lg:col-span-2 bg-zinc-900 border border-white/10 rounded-2xl overflow-hidden">
-          <div className="p-6 border-b border-white/10 flex items-center justify-between">
-            <h3 className="font-bold">Recent Content</h3>
-            <button className="text-sm text-primary hover:underline">View All</button>
+      {/* Main Content Grid */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        {/* Recent Watch Activity */}
+        <section className="overflow-hidden rounded-2xl border border-white/10 bg-zinc-900/80 lg:col-span-2">
+          <div className="flex items-center justify-between border-b border-white/10 px-4 py-4 sm:px-6">
+            <div className="flex items-center gap-2">
+              <Clock className="h-4 w-4 text-primary" />
+              <h2 className="text-base font-bold">Recent Watch Activity</h2>
+            </div>
+            <span className="text-xs text-gray-500">
+              Latest {recentHistory.length}
+            </span>
           </div>
-          <div className="divide-y divide-white/5">
-            {recentContent.map((item, i) => (
-              <div key={i} className="p-4 flex items-center justify-between hover:bg-white/5 transition-colors">
-                <div className="flex items-center gap-4">
-                  <div className="h-10 w-10 rounded bg-white/5 flex items-center justify-center">
-                    {item.type === "Movie" ? <Film className="h-5 w-5 text-gray-400" /> : <Tv className="h-5 w-5 text-gray-400" />}
+
+          {recentHistory.length > 0 ? (
+            <div className="divide-y divide-white/5">
+              {recentHistory.map((item) => {
+                const href = item.content.tmdbId
+                  ? `/${item.content.type}/${item.content.tmdbId}`
+                  : null
+                return (
+                  <div
+                    key={item.id}
+                    className="flex items-center justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-white/5 sm:px-6"
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/5 text-gray-400">
+                        {item.content.type === "movie" ? (
+                          <Film className="h-4 w-4" />
+                        ) : (
+                          <Tv className="h-4 w-4" />
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-white">
+                          {item.content.title}
+                        </p>
+                        <p className="truncate text-xs text-gray-400">
+                          {item.user.name || item.user.email || "User"} ·{" "}
+                          {item.season
+                            ? `S${item.season}E${item.episode || 1} · `
+                            : ""}
+                          {item.progress}% watched
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex shrink-0 items-center gap-2">
+                      <span className="hidden text-xs text-gray-500 sm:inline">
+                        {item.updatedAt.toLocaleDateString()}
+                      </span>
+                      {href && (
+                        <Link
+                          href={href}
+                          aria-label={`Open ${item.content.title}`}
+                          className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 text-gray-400 transition hover:border-primary hover:text-primary"
+                        >
+                          <ArrowUpRight className="h-4 w-4" />
+                        </Link>
+                      )}
+                    </div>
                   </div>
-                  <div>
-                    <h4 className="text-sm font-bold">{item.title}</h4>
-                    <p className="text-xs text-gray-500">{item.type} • {item.date}</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-3">
-                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                    item.status === "Published" ? "bg-green-500/10 text-green-500" : "bg-yellow-500/10 text-yellow-500"
-                  }`}>
-                    {item.status}
-                  </span>
-                  <button className="text-gray-400 hover:text-white">
-                    <Settings className="h-4 w-4" />
-                  </button>
-                </div>
+                )
+              })}
+            </div>
+          ) : (
+            <div className="px-6 py-10 text-center text-sm text-gray-500">
+              No watch history recorded yet.
+            </div>
+          )}
+        </section>
+
+        {/* Right Column: Live TV Status + Recent Users */}
+        <div className="space-y-6">
+          <section className="rounded-2xl border border-white/10 bg-zinc-900/80 p-4 sm:p-6">
+            <div className="flex items-center justify-between">
+              <h2 className="text-base font-bold">Live TV Provider</h2>
+              <Link
+                href="/admin/live-tv"
+                className="text-xs font-semibold text-primary hover:underline"
+              >
+                Configure
+              </Link>
+            </div>
+
+            <div className="mt-4 space-y-3 text-sm">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-gray-400">Status</span>
+                <span
+                  className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                    liveProvider?.isPublished
+                      ? "bg-emerald-500/15 text-emerald-400"
+                      : "bg-yellow-500/15 text-yellow-400"
+                  }`}
+                >
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      liveProvider?.isPublished
+                        ? "bg-emerald-400"
+                        : "bg-yellow-400"
+                    }`}
+                  />
+                  {liveStatusLabel}
+                </span>
               </div>
-            ))}
-          </div>
+
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-gray-400">Channels</span>
+                <span className="font-semibold tabular-nums text-white">
+                  {liveChannelsCount.toLocaleString()}
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-gray-400">Last Sync</span>
+                <span className="text-xs text-gray-300">
+                  {liveProvider?.lastSyncedAt
+                    ? liveProvider.lastSyncedAt.toLocaleString()
+                    : "Never"}
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-gray-400">Saved Watchlist</span>
+                <span className="inline-flex items-center gap-1 font-semibold tabular-nums text-white">
+                  <Bookmark className="h-3.5 w-3.5 text-primary" />
+                  {totalWatchlist.toLocaleString()}
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-gray-400">Comments</span>
+                <span className="inline-flex items-center gap-1 font-semibold tabular-nums text-white">
+                  <MessageSquare className="h-3.5 w-3.5 text-primary" />
+                  {totalComments.toLocaleString()}
+                </span>
+              </div>
+            </div>
+          </section>
+
+          <section className="rounded-2xl border border-white/10 bg-zinc-900/80 p-4 sm:p-6">
+            <div className="flex items-center justify-between">
+              <h2 className="text-base font-bold">Recent Users</h2>
+              <Link
+                href="/admin/users"
+                className="text-xs font-semibold text-primary hover:underline"
+              >
+                All ({totalUsers})
+              </Link>
+            </div>
+
+            <div className="mt-4 space-y-3">
+              {recentUsers.map((account) => (
+                <div
+                  key={account.id}
+                  className="flex items-center justify-between gap-2"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium text-white">
+                      {account.name || "User"}
+                    </p>
+                    <p className="truncate text-xs text-gray-500">
+                      {account.email || "No email"}
+                    </p>
+                  </div>
+                  <span
+                    className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                      account.role === "ADMIN"
+                        ? "bg-primary/15 text-primary"
+                        : "bg-white/5 text-gray-400"
+                    }`}
+                  >
+                    {account.role === "ADMIN" && (
+                      <Shield className="h-2.5 w-2.5" />
+                    )}
+                    {account.role}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </section>
         </div>
-
-        {/* System Health */}
-        <div className="bg-zinc-900 border border-white/10 rounded-2xl p-6 space-y-6">
-          <h3 className="font-bold">System Status</h3>
-          <div className="space-y-4">
-            <StatusItem label="API Connection" status="Healthy" />
-            <StatusItem label="Database" status="Healthy" />
-            <StatusItem label="Storage" status="85% Full" warning />
-            <StatusItem label="Email Server" status="Healthy" />
-          </div>
-
-          <div className="pt-4 border-t border-white/5">
-          </div>
-        </div>
-      </div>
-    </div>
-  )
-}
-
-function StatusItem({ label, status, warning = false }: { label: string, status: string, warning?: boolean }) {
-  return (
-    <div className="flex items-center justify-between">
-      <span className="text-sm text-gray-400">{label}</span>
-      <div className="flex items-center gap-2">
-        <div className={`h-2 w-2 rounded-full ${warning ? "bg-yellow-500" : "bg-green-500"}`} />
-        <span className="text-xs font-medium">{status}</span>
       </div>
     </div>
   )

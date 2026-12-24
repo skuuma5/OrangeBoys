@@ -86,6 +86,10 @@ export interface WingProviderOptions {
   name: string;
   serverName: string;
   status?: ProviderStatus;
+  timeoutMs?: number;
+  stepTimeoutMs?: number;
+  upstreamTimeoutMs?: number;
+  retries?: number;
 }
 
 export function createWingProvider({
@@ -93,38 +97,15 @@ export function createWingProvider({
   name,
   serverName,
   status = "enabled",
+  timeoutMs = 18_000,
+  stepTimeoutMs = 8_000,
+  upstreamTimeoutMs = 10_000,
+  retries = 0,
 }: WingProviderOptions): PlayerProvider {
-  return {
-    id,
-    name,
-    status,
-    supportedTypes: ["movie", "tv"],
-    supportsMovies: true,
-    supportsTV: true,
-    timeoutMs: 12_000,
-
-    async extract(
-      query: MediaQuery,
-      ctx: ProviderContext
-    ): Promise<ProviderExtractionResult> {
-      if (!/^\d{1,12}$/.test(query.tmdbId)) {
-        return { streams: [] };
-      }
-      if (query.type === "tv" && (query.season == null || query.episode == null)) {
-        return { streams: [] };
-      }
-
-      const wingParams = new URLSearchParams({
-        type: query.type === "tv" ? "series" : "movie",
-        tmdb: query.tmdbId,
-        server: serverName,
-      });
-      if (query.type === "tv") {
-        wingParams.set("season", String(query.season));
-        wingParams.set("episode", String(query.episode));
-      }
-      const wingUrl = `${WING_API_BASE}/?${wingParams.toString()}`;
-
+  const runOnce = async (
+    wingUrl: string,
+    ctx: ProviderContext
+  ): Promise<ProviderExtractionResult> => {
       // 1. Encrypt request URL via enc-dec.app
       const encRes = await ctx.safeRequest(
         `${ENC_DEC_BASE_URL}/enc-cinejoy?url=${encodeURIComponent(wingUrl)}`,
@@ -134,7 +115,7 @@ export function createWingProvider({
             "User-Agent": DEFAULT_USER_AGENT,
             Accept: "application/json",
           },
-          timeoutMs: 5_000,
+          timeoutMs: stepTimeoutMs,
           maxBytes: 64 * 1024,
           signal: ctx.signal,
         }
@@ -165,7 +146,7 @@ export function createWingProvider({
           "Content-Length": String(payload.length),
         },
         body: payload,
-        timeoutMs: 7_000,
+        timeoutMs: upstreamTimeoutMs,
         maxBytes: MAX_ENCRYPTED_BYTES,
         signal: ctx.signal,
       });
@@ -191,7 +172,7 @@ export function createWingProvider({
           Accept: "application/json",
         },
         body: decBody,
-        timeoutMs: 5_000,
+        timeoutMs: stepTimeoutMs,
         maxBytes: MAX_JSON_BYTES,
         signal: ctx.signal,
       });
@@ -272,6 +253,52 @@ export function createWingProvider({
         streams,
         subtitles: allSubtitles.length > 0 ? allSubtitles : undefined,
       };
+  };
+
+  return {
+    id,
+    name,
+    status,
+    supportedTypes: ["movie", "tv"],
+    supportsMovies: true,
+    supportsTV: true,
+    timeoutMs,
+
+    async extract(
+      query: MediaQuery,
+      ctx: ProviderContext
+    ): Promise<ProviderExtractionResult> {
+      if (!/^\d{1,12}$/.test(query.tmdbId)) {
+        return { streams: [] };
+      }
+      if (query.type === "tv" && (query.season == null || query.episode == null)) {
+        return { streams: [] };
+      }
+
+      const wingParams = new URLSearchParams({
+        type: query.type === "tv" ? "series" : "movie",
+        tmdb: query.tmdbId,
+        server: serverName,
+      });
+      if (query.type === "tv") {
+        wingParams.set("season", String(query.season));
+        wingParams.set("episode", String(query.episode));
+      }
+      const wingUrl = `${WING_API_BASE}/?${wingParams.toString()}`;
+
+      let lastErr: unknown;
+      for (let attempt = 0; attempt <= retries; attempt++) {
+        try {
+          return await runOnce(wingUrl, ctx);
+        } catch (err) {
+          lastErr = err;
+          if (ctx.signal.aborted || attempt >= retries) {
+            throw err;
+          }
+        }
+      }
+
+      throw lastErr;
     },
   };
 }
@@ -288,6 +315,10 @@ export const nebulaProvider = createWingProvider({
   name: "Nebula",
   serverName: "Nebula",
   status: "enabled",
+  timeoutMs: 25_000,
+  stepTimeoutMs: 12_000,
+  upstreamTimeoutMs: 12_000,
+  retries: 1,
 });
 
 // Sirius returned 0 streams across tested titles; keep disabled until reliable.
