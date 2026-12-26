@@ -69,9 +69,30 @@ export async function getTrendingMovies() {
   return data.results.map((item: any) => mapTMDBContent(item, "movie"));
 }
 
+export async function enrichSeriesSeasons(items: Content[]): Promise<Content[]> {
+  return Promise.all(
+    items.map(async (item) => {
+      if (item.type !== "series" || (item.seasons != null && item.seasons > 0)) {
+        return item;
+      }
+      try {
+        const details = await fetchTMDB(`/tv/${item.id}`, { language: "en-US" });
+        const count = Number(details?.number_of_seasons);
+        return Number.isFinite(count) && count > 0
+          ? { ...item, seasons: count }
+          : item;
+      } catch {
+        return item;
+      }
+    })
+  );
+}
+
 export async function getTrendingTV() {
   const data = await fetchTMDB("/trending/tv/day");
-  return data.results.map((item: any) => mapTMDBContent(item, "series"));
+  return enrichSeriesSeasons(
+    (data.results || []).map((item: any) => mapTMDBContent(item, "series"))
+  );
 }
 
 export async function getMovieDetails(id: string) {
@@ -92,10 +113,10 @@ export async function getTVRecommendations(id: string) {
   const data = await fetchTMDB(`/tv/${id}/recommendations`, { language: "en-US", page: "1" });
   const results = data.results || [];
   if (results.length > 0) {
-    return results.map((item: any) => mapTMDBContent(item, "series"));
+    return enrichSeriesSeasons(results.map((item: any) => mapTMDBContent(item, "series")));
   }
   const similar = await fetchTMDB(`/tv/${id}/similar`, { language: "en-US", page: "1" });
-  return (similar.results || []).map((item: any) => mapTMDBContent(item, "series"));
+  return enrichSeriesSeasons((similar.results || []).map((item: any) => mapTMDBContent(item, "series")));
 }
 
 export async function getTVDetails(id: string) {
@@ -198,7 +219,9 @@ export async function getPopularMovies() {
 
 export async function getPopularTV() {
   const data = await fetchTMDB("/tv/popular", { language: "en-US", page: "1" });
-  return data.results.map((item: any) => mapTMDBContent(item, "series"));
+  return enrichSeriesSeasons(
+    (data.results || []).map((item: any) => mapTMDBContent(item, "series"))
+  );
 }
 
 export async function getPopularAnime() {
@@ -275,7 +298,8 @@ export async function getCatalogContent(
 
   const data = await fetchTMDB(endpoint, params);
   const type = isAnime ? "anime" : mediaType === "tv" ? "series" : "movie";
-  return (data.results || []).map((item: any) => mapTMDBContent(item, type));
+  const mapped = (data.results || []).map((item: any) => mapTMDBContent(item, type));
+  return type === "series" ? enrichSeriesSeasons(mapped) : mapped;
 }
 
 const genreSlugMap: Record<string, { movieGenre: string; tvGenre: string }> = {
@@ -340,7 +364,7 @@ export async function getDiscoverContent(
     results = results.slice(0, 10);
   }
 
-  return results;
+  return type === "series" ? enrichSeriesSeasons(results) : results;
 }
 
 export interface WatchProviderItem {
@@ -587,7 +611,9 @@ export async function getTopRatedMovies() {
 
 export async function getTopRatedTV() {
   const data = await fetchTMDB("/tv/top_rated", { language: "en-US", page: "1" });
-  return (data.results || []).map((item: any) => mapTMDBContent(item, "series"));
+  return enrichSeriesSeasons(
+    (data.results || []).map((item: any) => mapTMDBContent(item, "series"))
+  );
 }
 
 export async function getGenreMovies(genreId: number | string) {

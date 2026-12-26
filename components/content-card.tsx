@@ -404,13 +404,38 @@ export function ContentCard({
         )}
 
         {/* Badges */}
-        <div className="absolute left-2 top-2 z-10 flex flex-col gap-1">
+        <div className="pointer-events-none absolute left-2 top-2 z-10 flex flex-col gap-1">
           {content.rating > 8.5 && (
-            <span className="rounded bg-primary/90 px-1.5 py-0.5 text-[8px] font-bold text-white">
-              TOP RATED
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#F5B83D] px-2.5 py-0.5 text-[10px] font-bold text-[#14110F] shadow-md">
+              <Star className="h-2.5 w-2.5 fill-current" />
+              Top Rated
             </span>
           )}
         </div>
+
+        {/* Series Folder Tab (top-right) */}
+        {!isProviderCard && content.type === "series" && !onStatusChange && (
+          <div
+            aria-label={
+              content.seasons ? `${content.seasons} seasons` : "Series"
+            }
+            className="pointer-events-none absolute right-0 top-0 z-10 flex items-stretch"
+          >
+            <svg
+              viewBox="0 0 24 28"
+              className="-mr-px h-7 w-6 shrink-0 text-[#222633]/95"
+              aria-hidden="true"
+            >
+              <path
+                d="M0 0 H24 V28 H22 C16 28 13 24 9 14 C6 5 3 0 0 0 Z"
+                fill="currentColor"
+              />
+            </svg>
+            <div className="flex h-7 items-center bg-[#222633]/95 pl-0.5 pr-3 text-[11px] font-bold tracking-wide text-white">
+              <span>{content.seasons ? `S ${content.seasons}` : "S"}</span>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Category switcher for items already in My List (outside overflow-hidden so dropdown never clips) */}
