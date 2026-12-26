@@ -65,7 +65,6 @@ export async function GET(
       "m3u8"
     );
 
-    const host = new URL(upstreamUrl).hostname.toLowerCase();
     const res = await xtreamRequest(
       upstreamUrl,
       {
@@ -78,7 +77,6 @@ export async function GET(
       },
       {
         allowPrivateNetwork: channel.provider.allowPrivateNetwork,
-        allowedHosts: new Set([host]),
       }
     );
 
@@ -116,7 +114,8 @@ export async function GET(
         "Cache-Control": "no-store, no-cache, must-revalidate",
       },
     });
-  } catch {
+  } catch (err) {
+    console.error("[live-tv/stream]", err instanceof Error ? err.message : err);
     return NextResponse.json(
       {
         error: "Failed to load live channel stream.",
