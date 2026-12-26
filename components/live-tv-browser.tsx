@@ -311,11 +311,15 @@ export function LiveTvBrowser() {
       limit: 40,
       getExtraText: (ch) => {
         const epg = epgByChannel[ch.id];
-        if (!epg) return undefined;
+        const catName = ch.categoryName ?? "";
+        if (!epg) return catName || undefined;
         return [
+          catName,
           epg.current?.title ?? "",
           ...(epg.upcoming?.map((u) => u.title) ?? []),
-        ].join(" ");
+        ]
+          .filter(Boolean)
+          .join(" ");
       },
     });
     setSearchResults(local.results);

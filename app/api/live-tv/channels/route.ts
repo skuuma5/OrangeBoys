@@ -76,12 +76,16 @@ export async function GET(request: NextRequest) {
       limit: skip + limit,
       getExtraText: (ch) => {
         const epg = getCachedEpgIfFresh(ch.id);
-        if (!epg) return undefined;
+        const catName = ch.category?.name ?? "";
+        if (!epg) return catName || undefined;
         return [
+          catName,
           epg.current?.title ?? "",
           ...epg.upcoming.map((p) => p.title),
           ...epg.slots.map((p) => p.title),
-        ].join(" ");
+        ]
+          .filter(Boolean)
+          .join(" ");
       },
     });
 

@@ -166,11 +166,24 @@ export async function syncXtreamLiveContent(
       ? new Set(options.selectedCategoryExternalIds)
       : null;
 
-  const streams = selectedSet
+  const rawStreams = selectedSet
     ? allStreams.filter(
         (s) => s.categoryExternalId && selectedSet.has(s.categoryExternalId)
       )
     : allStreams;
+
+  // Deduplicate by externalId / externalStreamId so bulk ON CONFLICT never hits duplicate-row error (21000)
+  const uniqueCategoriesMap = new Map<string, (typeof categories)[number]>();
+  for (const cat of categories) {
+    uniqueCategoriesMap.set(cat.externalId, cat);
+  }
+  const uniqueCategories = Array.from(uniqueCategoriesMap.values());
+
+  const uniqueStreamsMap = new Map<string, (typeof rawStreams)[number]>();
+  for (const s of rawStreams) {
+    uniqueStreamsMap.set(s.externalStreamId, s);
+  }
+  const streams = Array.from(uniqueStreamsMap.values());
 
   const syncedAt = new Date();
   const categoryMap = new Map<string, string>();
@@ -179,13 +192,13 @@ export async function syncXtreamLiveContent(
     phase: "categories",
     imported: 0,
     total: streams.length,
-    categoriesCount: selectedSet ? selectedSet.size : categories.length,
+    categoriesCount: selectedSet ? selectedSet.size : uniqueCategories.length,
     message: "Saving categories…",
   });
 
   const CAT_BATCH_SIZE = 500;
-  for (let i = 0; i < categories.length; i += CAT_BATCH_SIZE) {
-    const batch = categories.slice(i, i + CAT_BATCH_SIZE);
+  for (let i = 0; i < uniqueCategories.length; i += CAT_BATCH_SIZE) {
+    const batch = uniqueCategories.slice(i, i + CAT_BATCH_SIZE);
     const values = batch.map((cat, offset) => {
       const sortOrder = i + offset;
       const isSelected = selectedSet ? selectedSet.has(cat.externalId) : true;
