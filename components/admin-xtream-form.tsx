@@ -3,6 +3,8 @@
 import * as React from "react";
 import {
   CheckCircle2,
+  Eye,
+  EyeOff,
   Globe,
   Loader2,
   Radio,
@@ -75,6 +77,7 @@ export function AdminXtreamForm() {
   const [importing, setImporting] = React.useState(false);
   const [publishing, setPublishing] = React.useState(false);
   const [deleting, setDeleting] = React.useState(false);
+  const [showPassword, setShowPassword] = React.useState(false);
 
   const [importProgress, setImportProgress] = React.useState<{
     imported: number;
@@ -501,14 +504,28 @@ export function AdminXtreamForm() {
                   (stored on the server, never sent to browsers)
                 </span>
               </span>
-              <input
-                type="password"
-                required={!provider}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder={provider ? "••••••••••" : "Enter password"}
-                className="w-full rounded-md border border-[#2E2621] bg-[#0B0A09] px-3 py-2.5 text-sm text-[#F4EFEA] placeholder:text-[#A79E96]/50 focus:border-[#ED773C] focus:outline-none"
-              />
+              <div className="relative">
+                <input
+                  type={showPassword ? "text" : "password"}
+                  required={!provider}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder={provider ? "••••••••••" : "Enter password"}
+                  className="w-full rounded-md border border-[#2E2621] bg-[#0B0A09] py-2.5 pl-3 pr-10 text-sm text-[#F4EFEA] placeholder:text-[#A79E96]/50 focus:border-[#ED773C] focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-[#A79E96] transition-colors hover:text-[#F4EFEA]"
+                >
+                  {showPassword ? (
+                    <EyeOff className="h-4 w-4" />
+                  ) : (
+                    <Eye className="h-4 w-4" />
+                  )}
+                </button>
+              </div>
             </label>
 
             <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-[#2E2621] bg-[#0B0A09]/70 p-3 text-xs text-[#A79E96]">

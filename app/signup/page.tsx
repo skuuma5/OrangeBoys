@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { Github, Mail, User, Lock, Check } from "lucide-react"
+import { Github, Mail, User, Lock, Check, Eye, EyeOff } from "lucide-react"
 import { motion } from "framer-motion"
 import { signIn } from "next-auth/react"
 import { FormEvent, useState } from "react"
@@ -11,6 +11,7 @@ export default function SignupPage() {
   const [name, setName] = useState("")
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
+  const [showPassword, setShowPassword] = useState(false)
   const [accepted, setAccepted] = useState(false)
   const [error, setError] = useState("")
   const [loading, setLoading] = useState(false)
@@ -121,14 +122,26 @@ export default function SignupPage() {
               <div className="relative">
                 <Lock className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
                 <input
-                  type="password"
+                  type={showPassword ? "text" : "password"}
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
                   placeholder="••••••••"
                   minLength={6}
                   required
-                  className="w-full bg-white/5 border border-white/10 rounded-xl px-12 py-3 text-white outline-none focus:border-primary/50 transition-all"
+                  className="w-full bg-white/5 border border-white/10 rounded-xl pl-12 pr-11 py-3 text-white outline-none focus:border-primary/50 transition-all"
                 />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 rounded p-1 text-gray-400 transition-colors hover:text-white"
+                >
+                  {showPassword ? (
+                    <EyeOff className="h-4 w-4" />
+                  ) : (
+                    <Eye className="h-4 w-4" />
+                  )}
+                </button>
               </div>
             </div>
 
