@@ -82,22 +82,53 @@ export function HeroSkeleton() {
       aria-busy="true"
       className="relative flex h-[86svh] min-h-[580px] w-full items-end overflow-hidden bg-[#050505] sm:h-[88svh] lg:h-[92svh]"
     >
-      <Skeleton className="absolute inset-0 h-full w-full rounded-none opacity-60" />
-      <div className="absolute inset-0 bg-gradient-to-t from-[#050505] via-[#050505]/60 to-black/30" />
-      <div className="relative z-10 w-full px-5 pb-36 sm:px-8 sm:pb-40 md:px-12 lg:px-16 lg:pb-44">
-        <div className="max-w-2xl space-y-4">
-          <div className="flex items-center gap-2">
-            <Skeleton className="h-5 w-20 rounded-full" />
-            <Skeleton className="h-4 w-16 rounded" />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#050505] via-[#050505]/40 to-black/30" />
+      <div className="relative z-10 flex w-full items-end justify-between gap-6 px-5 pb-36 sm:px-8 sm:pb-40 md:px-12 lg:px-16 lg:pb-44">
+        <div className="w-full max-w-2xl space-y-4">
+          <Skeleton className="h-14 w-64 rounded-xl sm:h-20 sm:w-88" />
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Skeleton className="h-4 w-14 rounded" />
+            <Skeleton className="h-4 w-10 rounded" />
+            <Skeleton className="h-4 w-32 rounded" />
           </div>
-          <Skeleton className="h-12 w-72 rounded-xl sm:h-16 sm:w-96" />
           <SkeletonText lines={2} className="max-w-xl" />
           <div className="flex items-center gap-3 pt-2">
-            <Skeleton className="h-12 w-32 rounded-full" />
+            <Skeleton className="h-12 w-28 rounded-full" />
             <Skeleton className="h-12 w-12 rounded-full" />
             <Skeleton className="h-12 w-12 rounded-full" />
           </div>
         </div>
+
+        <div className="hidden items-center gap-1.5 pb-2 sm:flex">
+          <Skeleton className="h-1 w-6 rounded-full bg-white/30" />
+          {Array.from({ length: 6 }).map((_, i) => (
+            <Skeleton key={i} className="h-1 w-2 rounded-full" />
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function ContinueWatchingSkeleton({ count = 5 }: { count?: number }) {
+  return (
+    <section aria-busy="true" className="w-full py-6 lg:py-8">
+      <div className="mb-5 flex items-center justify-between px-5 sm:px-8 md:px-12 lg:px-16">
+        <div className="flex items-center gap-2">
+          <span className="h-6 w-1.5 rounded-full bg-primary/60" />
+          <Skeleton className="h-7 w-44 rounded-lg" />
+        </div>
+        <Skeleton className="h-8 w-8 rounded-full" />
+      </div>
+      <div className="hide-scrollbar flex gap-4 overflow-hidden px-5 pb-4 sm:gap-5 sm:px-8 md:px-12 lg:px-16">
+        {Array.from({ length: count }).map((_, idx) => (
+          <div
+            key={idx}
+            className="w-[280px] shrink-0 sm:w-[320px] lg:w-[350px]"
+          >
+            <LandscapeCardSkeleton />
+          </div>
+        ))}
       </div>
     </section>
   );
