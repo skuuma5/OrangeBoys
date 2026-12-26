@@ -857,15 +857,15 @@ export function OrangePlayer({
       {liveTuner && (
         <div className="pointer-events-none absolute right-3.5 top-3.5 z-10 opacity-90">
           {liveTuner.logoUrl ? (
-            <div className="flex h-8 w-14 items-center justify-center overflow-hidden rounded-md border border-white/10 bg-[#14110F]/90 p-1">
+            <div className="flex h-8 w-14 items-center justify-center overflow-hidden">
               <img
                 src={liveTuner.logoUrl}
                 alt={liveTuner.channelName}
-                className="h-full w-full object-contain"
+                className="h-full w-full object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]"
               />
             </div>
           ) : (
-            <div className="flex h-8 min-w-[3.5rem] items-center justify-center rounded-md border border-white/15 bg-[#14110F]/90 px-2 text-xs font-bold text-[#F4EFEA]">
+            <div className="flex h-8 min-w-[2.5rem] items-center justify-center px-1 text-xs font-bold text-[#F4EFEA] drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)]">
               {liveTuner.channelNumber ?? "TV"}
             </div>
           )}
@@ -1073,6 +1073,7 @@ export function OrangePlayer({
         selectedQualityIndex={isLiveMode ? live.selectedQualityIndex : -1}
         onSelectQualityIndex={isLiveMode ? live.selectQuality : undefined}
         isLiveMode={isLiveMode}
+        isLiveChannel={isLiveChannel}
         seekSeconds={seekSeconds}
         onSelectSeekSeconds={setSeekSeconds}
         subtitleSettings={subtitleSettings}
@@ -1309,18 +1310,20 @@ export function OrangePlayer({
               </ControlButton>
             )}
 
-            <ControlButton
-              label="Subtitles and audio"
-              active={activeMenu === "subtitles"}
-              onClick={() =>
-                setActiveMenu((prev) =>
-                  prev === "subtitles" ? "none" : "subtitles"
-                )
-              }
-              narrow={isNarrow}
-            >
-              <Subtitles className="h-4 w-4 sm:h-5 sm:w-5" />
-            </ControlButton>
+            {!isLiveChannel && (
+              <ControlButton
+                label="Subtitles and audio"
+                active={activeMenu === "subtitles"}
+                onClick={() =>
+                  setActiveMenu((prev) =>
+                    prev === "subtitles" ? "none" : "subtitles"
+                  )
+                }
+                narrow={isNarrow}
+              >
+                <Subtitles className="h-4 w-4 sm:h-5 sm:w-5" />
+              </ControlButton>
+            )}
 
             <ControlButton
               label="Player settings"

@@ -51,6 +51,7 @@ interface PlayerMenusProps {
   selectedQualityIndex?: number;
   onSelectQualityIndex?: (index: number) => void;
   isLiveMode?: boolean;
+  isLiveChannel?: boolean;
   seekSeconds: number;
   onSelectSeekSeconds: (sec: number) => void;
   subtitleSettings: SubtitleAppearanceSettings;
@@ -112,6 +113,7 @@ export function PlayerMenus({
   selectedQualityIndex = -1,
   onSelectQualityIndex,
   isLiveMode = false,
+  isLiveChannel = false,
   seekSeconds,
   onSelectSeekSeconds,
   subtitleSettings,
@@ -343,11 +345,13 @@ export function PlayerMenus({
                 value={activeAudio?.label ?? "Default"}
                 onClick={() => setSettingsTab("audio")}
               />
-              <SettingsRow
-                label="Subtitle Style"
-                value={activeSubObj?.label ?? "Off"}
-                onClick={() => setSettingsTab("subtitles")}
-              />
+              {!isLiveChannel && (
+                <SettingsRow
+                  label="Subtitle Style"
+                  value={activeSubObj?.label ?? "Off"}
+                  onClick={() => setSettingsTab("subtitles")}
+                />
+              )}
             </div>
           )}
 
