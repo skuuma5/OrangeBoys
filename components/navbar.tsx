@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import Link from "next/link"
-import { ArrowLeft, Search, Settings, Shield } from "lucide-react"
+import { ArrowLeft, Search, Shield } from "lucide-react"
 import { usePathname, useRouter } from "next/navigation"
 import { motion } from "framer-motion"
 import { cn } from "@/lib/utils"
@@ -55,7 +55,7 @@ export function Navbar() {
     <>
       {/* ── Desktop / top nav ─────────────────────────────────────────────── */}
       <nav className="fixed top-0 z-50 w-full bg-transparent py-5 transition-all duration-500">
-        <div className="mx-auto flex h-12 w-full items-center justify-between px-4 sm:px-6 lg:px-10">
+        <div className="mx-auto flex h-12 w-full items-center justify-between gap-3 px-4 sm:px-6 lg:px-10">
 
           {/* Left: back + logo */}
           <div className="flex shrink-0 items-center gap-2">
@@ -79,7 +79,7 @@ export function Navbar() {
           </div>
 
           {/* Centre: desktop pill nav (hidden on mobile) */}
-          <div className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-1 rounded-full border border-white/10 bg-black/35 p-1.5 backdrop-blur-xl md:flex">
+          <div className="hidden items-center gap-0.5 rounded-full border border-white/10 bg-black/35 p-1.5 backdrop-blur-xl md:flex lg:gap-1">
             {navItems.map((item) => {
               const isActive = item.match(pathname)
               return (
@@ -87,7 +87,7 @@ export function Navbar() {
                   key={item.name}
                   href={item.href}
                   className={cn(
-                    "relative rounded-full px-4 py-2 text-sm font-semibold transition-colors lg:px-5",
+                    "relative whitespace-nowrap rounded-full px-3 py-2 text-xs font-semibold transition-colors lg:px-4 lg:text-sm xl:px-5",
                     isActive ? "text-black" : "text-white/75 hover:bg-white/10 hover:text-white"
                   )}
                 >
@@ -123,14 +123,6 @@ export function Navbar() {
               className="hidden h-11 w-11 items-center justify-center rounded-full text-white/85 transition-colors hover:bg-white/10 hover:text-white md:flex"
             >
               <Search className="h-5 w-5" />
-            </Link>
-            {/* Desktop settings */}
-            <Link
-              href="/profile"
-              aria-label="Settings"
-              className="hidden h-10 w-10 items-center justify-center rounded-full text-white/85 transition-colors hover:bg-white/10 hover:text-white md:flex md:h-11 md:w-11"
-            >
-              <Settings className="h-5 w-5" />
             </Link>
 
             {/* Mobile: Search LEFT of avatar */}

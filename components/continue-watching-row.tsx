@@ -67,8 +67,8 @@ export function ContinueWatchingRow({
   if (items.length === 0) return null
 
   return (
-    <div className="w-full px-5 py-6 sm:px-8 md:px-12 lg:px-16 lg:py-8">
-      <div className="mb-5 flex items-center justify-between">
+    <div className="w-full py-6 lg:py-8">
+      <div className="mb-5 flex items-center justify-between px-5 sm:px-8 md:px-12 lg:px-16">
         <h2 className="flex items-center gap-2 text-xl font-bold tracking-tight text-white">
           <span className="h-6 w-1.5 rounded-full bg-primary" />
           Continue Watching
@@ -98,12 +98,12 @@ export function ContinueWatchingRow({
       </div>
 
       {error && (
-        <p role="alert" className="mb-3 text-sm text-red-400">
+        <p role="alert" className="mb-3 px-5 text-sm text-red-400 sm:px-8 md:px-12 lg:px-16">
           {error}
         </p>
       )}
 
-      <DragScrollRow className="flex gap-4 pb-4 hide-scrollbar sm:gap-5">
+      <DragScrollRow className="flex gap-4 px-5 pb-4 hide-scrollbar sm:gap-5 sm:px-8 md:px-12 lg:px-16">
         {items.map((item) => (
           <article
             key={item.id}
