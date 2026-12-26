@@ -210,7 +210,6 @@ export async function syncXtreamLiveContent(
       VALUES ${Prisma.join(values)}
       ON CONFLICT ("providerId", "externalId") DO UPDATE SET
         "name" = EXCLUDED."name",
-        "sortOrder" = EXCLUDED."sortOrder",
         "isSelected" = EXCLUDED."isSelected",
         "updatedAt" = EXCLUDED."updatedAt"
     `;

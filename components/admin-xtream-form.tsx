@@ -2,6 +2,9 @@
 
 import * as React from "react";
 import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpToLine,
   CheckCircle2,
   Eye,
   EyeOff,
@@ -77,6 +80,9 @@ export function AdminXtreamForm() {
   const [importing, setImporting] = React.useState(false);
   const [publishing, setPublishing] = React.useState(false);
   const [deleting, setDeleting] = React.useState(false);
+  const [savingOrder, setSavingOrder] = React.useState(false);
+  const [orderDirty, setOrderDirty] = React.useState(false);
+  const [catFilter, setCatFilter] = React.useState("");
   const [showPassword, setShowPassword] = React.useState(false);
 
   const [importProgress, setImportProgress] = React.useState<{
@@ -234,6 +240,59 @@ export function AdminXtreamForm() {
       else next.add(externalId);
       return next;
     });
+  };
+
+  const moveCategory = (externalId: string, direction: "up" | "down" | "top") => {
+    setCategories((prev) => {
+      const idx = prev.findIndex((c) => c.externalId === externalId);
+      if (idx < 0) return prev;
+      const next = [...prev];
+      if (direction === "top") {
+        if (idx === 0) return prev;
+        const [item] = next.splice(idx, 1);
+        next.unshift(item);
+      } else if (direction === "up") {
+        if (idx === 0) return prev;
+        [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
+      } else {
+        if (idx === next.length - 1) return prev;
+        [next[idx], next[idx + 1]] = [next[idx + 1], next[idx]];
+      }
+      return next;
+    });
+    setOrderDirty(true);
+  };
+
+  const handleSaveCategoryOrder = async () => {
+    if (categories.length === 0) return;
+    setSavingOrder(true);
+    setBanner(null);
+    try {
+      const res = await fetch("/api/admin/xtream/categories/order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          orderedExternalIds: categories.map((c) => c.externalId),
+        }),
+      });
+      const data = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        setBanner({
+          type: "error",
+          text: data.error || "Failed to save category order.",
+        });
+        return;
+      }
+      setOrderDirty(false);
+      setBanner({
+        type: "success",
+        text: "Category order saved. Live TV will show categories in this exact order.",
+      });
+    } catch {
+      setBanner({ type: "error", text: "Failed to save category order." });
+    } finally {
+      setSavingOrder(false);
+    }
   };
 
   const handleImport = async () => {
@@ -642,29 +701,88 @@ export function AdminXtreamForm() {
 
           <p className="mb-3 text-sm text-[#A79E96]">
             {categories.length > 0
-              ? "Only selected categories reach viewers."
+              ? "Only selected categories reach viewers. Reorder with arrows to choose which appear first."
               : "Test the connection first."}
           </p>
 
           {categories.length > 0 && (
+            <input
+              type="search"
+              value={catFilter}
+              onChange={(e) => setCatFilter(e.target.value)}
+              placeholder="Filter categories (e.g. AR, Morocco, beIN)…"
+              aria-label="Filter categories"
+              className="mb-3 w-full rounded-md border border-[#2E2621] bg-[#0B0A09] px-3 py-2 text-xs text-[#F4EFEA] placeholder:text-[#A79E96]/50 focus:border-[#ED773C] focus:outline-none"
+            />
+          )}
+
+          {categories.length > 0 && (
             <div className="mb-4 max-h-72 flex-1 divide-y divide-[#2E2621] overflow-y-auto pr-1">
-              {categories.map((cat) => (
-                <label
-                  key={cat.externalId}
-                  className="flex min-h-[44px] cursor-pointer items-center gap-3 py-2 text-sm text-[#F4EFEA]"
-                >
-                  <input
-                    type="checkbox"
-                    checked={selectedCatIds.has(cat.externalId)}
-                    onChange={() => handleToggleCategory(cat.externalId)}
-                    className="h-4 w-4 accent-[#ED773C]"
-                  />
-                  <span className="min-w-0 flex-1 truncate">{cat.name}</span>
-                  <span className="shrink-0 text-xs text-[#A79E96]">
-                    {cat.channelCount} channels
-                  </span>
-                </label>
-              ))}
+              {categories
+                .filter((cat) =>
+                  catFilter.trim()
+                    ? cat.name.toLowerCase().includes(catFilter.trim().toLowerCase())
+                    : true
+                )
+                .map((cat) => {
+                  const realIdx = categories.findIndex(
+                    (c) => c.externalId === cat.externalId
+                  );
+                  return (
+                    <div
+                      key={cat.externalId}
+                      className="flex min-h-[44px] items-center gap-2 py-2 text-sm text-[#F4EFEA]"
+                    >
+                      <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5">
+                        <input
+                          type="checkbox"
+                          checked={selectedCatIds.has(cat.externalId)}
+                          onChange={() => handleToggleCategory(cat.externalId)}
+                          className="h-4 w-4 shrink-0 accent-[#ED773C]"
+                        />
+                        <span className="w-6 shrink-0 text-[11px] tabular-nums text-[#A79E96]">
+                          #{realIdx + 1}
+                        </span>
+                        <span className="min-w-0 flex-1 truncate">{cat.name}</span>
+                      </label>
+                      <span className="hidden shrink-0 text-xs text-[#A79E96] sm:inline">
+                        {cat.channelCount} ch
+                      </span>
+                      <div className="flex shrink-0 items-center gap-0.5">
+                        <button
+                          type="button"
+                          onClick={() => moveCategory(cat.externalId, "top")}
+                          disabled={realIdx === 0}
+                          title="Move to top"
+                          aria-label={`Move ${cat.name} to top`}
+                          className="rounded p-1 text-[#A79E96] transition hover:bg-white/5 hover:text-[#ED773C] disabled:opacity-25"
+                        >
+                          <ArrowUpToLine className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => moveCategory(cat.externalId, "up")}
+                          disabled={realIdx === 0}
+                          title="Move up"
+                          aria-label={`Move ${cat.name} up`}
+                          className="rounded p-1 text-[#A79E96] transition hover:bg-white/5 hover:text-[#F4EFEA] disabled:opacity-25"
+                        >
+                          <ArrowUp className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => moveCategory(cat.externalId, "down")}
+                          disabled={realIdx === categories.length - 1}
+                          title="Move down"
+                          aria-label={`Move ${cat.name} down`}
+                          className="rounded p-1 text-[#A79E96] transition hover:bg-white/5 hover:text-[#F4EFEA] disabled:opacity-25"
+                        >
+                          <ArrowDown className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
             </div>
           )}
 
@@ -683,6 +801,22 @@ export function AdminXtreamForm() {
           )}
 
           <div className="mt-auto flex flex-wrap gap-2.5 pt-2">
+            {categories.length > 0 && provider && (
+              <button
+                type="button"
+                onClick={handleSaveCategoryOrder}
+                disabled={savingOrder || !orderDirty}
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-md border border-[#ED773C]/50 bg-[#1D1815] px-4 py-2 text-sm font-semibold text-[#F4EFEA] transition-colors hover:border-[#ED773C] hover:bg-[#ED773C]/15 disabled:opacity-40"
+              >
+                {savingOrder ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Save className="h-4 w-4 text-[#ED773C]" />
+                )}
+                {savingOrder ? "Saving order…" : "Save order"}
+              </button>
+            )}
+
             {categories.length > 0 && (
               <button
                 type="button"
