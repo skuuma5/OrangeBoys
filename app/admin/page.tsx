@@ -16,51 +16,74 @@ import { prisma } from "@/lib/prisma"
 export const dynamic = "force-dynamic"
 
 export default async function AdminDashboard() {
-  const [
-    totalUsers,
-    adminUsers,
-    totalContent,
-    totalHistory,
-    totalWatchlist,
-    totalComments,
-    liveChannelsCount,
-    liveCategoriesCount,
-    liveProvider,
-    recentHistory,
-    recentUsers,
-  ] = await Promise.all([
-    prisma.user.count(),
-    prisma.user.count({ where: { role: "ADMIN" } }),
-    prisma.content.count(),
-    prisma.history.count(),
-    prisma.watchlistItem.count(),
-    prisma.comment.count(),
-    prisma.liveChannel.count({ where: { isAvailable: true } }),
-    prisma.liveCategory.count({ where: { isSelected: true } }),
-    prisma.xtreamProvider.findFirst({
-      where: { isActive: true },
-      orderBy: { updatedAt: "desc" },
-      select: {
-        name: true,
-        isPublished: true,
-        lastSyncedAt: true,
-        lastStatus: true,
-      },
-    }),
-    prisma.history.findMany({
-      take: 6,
-      orderBy: { updatedAt: "desc" },
-      include: {
-        user: { select: { name: true, email: true } },
-        content: { select: { title: true, type: true, tmdbId: true } },
-      },
-    }),
-    prisma.user.findMany({
-      take: 5,
-      orderBy: { id: "desc" },
-      select: { id: true, name: true, email: true, role: true },
-    }),
-  ])
+  const [countsRows, liveProvider, recentHistory, recentUsers] =
+    await Promise.all([
+      prisma.$queryRaw<
+        Array<{
+          total_users: number
+          admin_users: number
+          total_content: number
+          total_history: number
+          total_watchlist: number
+          total_comments: number
+          live_channels: number
+          live_categories: number
+        }>
+      >`
+        SELECT
+          (SELECT COUNT(*)::int FROM "User") AS total_users,
+          (SELECT COUNT(*)::int FROM "User" WHERE "role" = 'ADMIN') AS admin_users,
+          (SELECT COUNT(*)::int FROM "Content") AS total_content,
+          (SELECT COUNT(*)::int FROM "History") AS total_history,
+          (SELECT COUNT(*)::int FROM "WatchlistItem") AS total_watchlist,
+          (SELECT COUNT(*)::int FROM "Comment") AS total_comments,
+          (SELECT COUNT(*)::int FROM "LiveChannel" WHERE "isAvailable" = true) AS live_channels,
+          (SELECT COUNT(*)::int FROM "LiveCategory" WHERE "isSelected" = true) AS live_categories
+      `,
+      prisma.xtreamProvider.findFirst({
+        where: { isActive: true },
+        orderBy: { updatedAt: "desc" },
+        select: {
+          name: true,
+          isPublished: true,
+          lastSyncedAt: true,
+          lastStatus: true,
+        },
+      }),
+      prisma.history.findMany({
+        take: 6,
+        orderBy: { updatedAt: "desc" },
+        include: {
+          user: { select: { name: true, email: true } },
+          content: { select: { title: true, type: true, tmdbId: true } },
+        },
+      }),
+      prisma.user.findMany({
+        take: 5,
+        orderBy: { id: "desc" },
+        select: { id: true, name: true, email: true, role: true },
+      }),
+    ])
+
+  const counts = countsRows[0] ?? {
+    total_users: 0,
+    admin_users: 0,
+    total_content: 0,
+    total_history: 0,
+    total_watchlist: 0,
+    total_comments: 0,
+    live_channels: 0,
+    live_categories: 0,
+  }
+
+  const totalUsers = counts.total_users
+  const adminUsers = counts.admin_users
+  const totalContent = counts.total_content
+  const totalHistory = counts.total_history
+  const totalWatchlist = counts.total_watchlist
+  const totalComments = counts.total_comments
+  const liveChannelsCount = counts.live_channels
+  const liveCategoriesCount = counts.live_categories
 
   const stats = [
     {
