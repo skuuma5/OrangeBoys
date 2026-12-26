@@ -30,7 +30,12 @@ export default function LoginPage() {
     if (result?.error) {
       setError("Invalid email or password")
     } else {
-      window.location.href = "/profile"
+      const rawCallback = new URLSearchParams(window.location.search).get("callbackUrl")
+      const safeTarget =
+        rawCallback && rawCallback.startsWith("/") && !rawCallback.startsWith("//")
+          ? rawCallback
+          : "/profile"
+      window.location.href = safeTarget
     }
   }
 

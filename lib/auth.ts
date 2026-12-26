@@ -76,35 +76,49 @@ export const authOptions: NextAuthOptions = {
       return session
     },
     async jwt({ token, user }) {
-      const dbUser = await prisma.user.findFirst({
-        where: {
-          email: token.email,
-        },
-      })
+      const email = (user?.email ?? token.email ?? "").trim().toLowerCase()
+      if (!email) return token
 
-      if (!dbUser) {
+      // Avoid hammering the database on every request once the JWT already has id & role
+      if (!user && typeof token.id === "string" && typeof token.role === "string") {
+        return token
+      }
+
+      try {
+        const dbUser = await prisma.user.findFirst({
+          where: { email },
+        })
+
+        if (!dbUser) {
+          if (user) {
+            token.id = user.id
+          }
+          return token
+        }
+
+        const adminEmail =
+          process.env.ADMIN_EMAIL?.trim().toLowerCase() ||
+          "support.orangeboys@gmail.com"
+        const role =
+          (adminEmail && dbUser.email?.toLowerCase() === adminEmail) ||
+          dbUser.role === "ADMIN"
+            ? "ADMIN"
+            : dbUser.role || "USER"
+
+        return {
+          ...token,
+          id: dbUser.id,
+          name: dbUser.name,
+          email: dbUser.email,
+          picture: dbUser.image,
+          role,
+        }
+      } catch {
+        // Keep existing token claims if the DB is temporarily unreachable
         if (user) {
           token.id = user.id
         }
         return token
-      }
-
-      const adminEmail =
-        process.env.ADMIN_EMAIL?.trim().toLowerCase() ||
-        "support.orangeboys@gmail.com"
-      const role =
-        (adminEmail && dbUser.email?.toLowerCase() === adminEmail) ||
-        dbUser.role === "ADMIN"
-          ? "ADMIN"
-          : dbUser.role || "USER"
-
-      return {
-        ...token,
-        id: dbUser.id,
-        name: dbUser.name,
-        email: dbUser.email,
-        picture: dbUser.image,
-        role,
       }
     },
   },
