@@ -3,7 +3,7 @@
 import * as React from "react"
 import { Content } from "@/types"
 import { ContentCard } from "./content-card"
-import { Loader2 } from "lucide-react"
+import { PosterCardSkeleton } from "@/components/ui/skeleton"
 import type { WatchlistStatus } from "@/lib/watchlist-status"
 
 interface ContentGridProps {
@@ -121,13 +121,16 @@ export function ContentGrid({
       {/* Sentinel for IntersectionObserver */}
       {hasMore && isInfinite && <div ref={observerTarget} className="h-10 w-full" />}
 
-      {/* Loading indicator */}
+      {/* Loading skeleton row */}
       {loading && (
-        <div className="flex items-center justify-center py-6">
-          <div className="flex items-center gap-2 rounded-full border border-white/10 bg-zinc-900/80 px-4 py-2 text-xs font-semibold text-orange-400 backdrop-blur-md">
-            <Loader2 className="h-4 w-4 animate-spin text-primary" />
-            <span>Loading more titles...</span>
-          </div>
+        <div
+          aria-busy="true"
+          aria-label="Loading more titles"
+          className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6"
+        >
+          {Array.from({ length: 6 }).map((_, idx) => (
+            <PosterCardSkeleton key={idx} />
+          ))}
         </div>
       )}
     </div>

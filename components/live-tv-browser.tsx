@@ -16,6 +16,7 @@ import { TunerCategoryBar } from "@/components/tuner/tuner-category-bar";
 import { TunerDial } from "@/components/tuner/tuner-dial";
 import { TunerGuide } from "@/components/tuner/tuner-guide";
 import { searchAndRankChannels } from "@/lib/xtream/channel-search";
+import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
 import {
   ChannelLogo,
   formatClockNow,
@@ -763,11 +764,15 @@ export function LiveTvBrowser() {
               className="flex min-w-0 flex-col gap-2 px-3.5 md:gap-2.5 md:px-0"
             >
               {loading ? (
-                <div className="space-y-3">
-                  <div className="h-16 w-1/2 animate-pulse rounded bg-[#1D1815]" />
-                  <div className="hidden h-32 animate-pulse rounded bg-[#1D1815] md:block" />
-                  <div className="h-6 w-3/4 animate-pulse rounded bg-[#1D1815]" />
-                  <div className="h-11 animate-pulse rounded bg-[#1D1815]" />
+                <div aria-busy="true" className="space-y-4">
+                  <div className="flex items-end justify-between gap-2.5">
+                    <Skeleton className="h-10 w-24 rounded-lg md:h-16 md:w-32" />
+                    <Skeleton className="hidden h-[54px] w-[96px] rounded-md md:block" />
+                  </div>
+                  <Skeleton className="h-4 w-2/3 rounded" />
+                  <Skeleton className="hidden aspect-video max-h-[130px] w-full rounded-md md:block" />
+                  <SkeletonText lines={2} />
+                  <Skeleton className="h-11 w-full rounded-md" />
                 </div>
               ) : selectedChannel ? (
                 <>
@@ -945,13 +950,29 @@ export function LiveTvBrowser() {
           />
 
           {loading ? (
-            <div className="mt-3 flex gap-3 overflow-hidden px-7">
-              {Array.from({ length: 6 }).map((_, i) => (
-                <div
-                  key={i}
-                  className="h-28 w-36 shrink-0 animate-pulse rounded bg-[#1D1815]"
-                />
-              ))}
+            <div aria-busy="true" className="mt-3 space-y-3 px-3.5 md:px-7">
+              <div className="flex gap-2 overflow-hidden">
+                {Array.from({ length: 7 }).map((_, i) => (
+                  <Skeleton key={i} className="h-10 w-24 shrink-0 rounded-md" />
+                ))}
+              </div>
+              <div className="hidden gap-3 overflow-hidden md:flex">
+                {Array.from({ length: 8 }).map((_, i) => (
+                  <div key={i} className="flex w-36 shrink-0 flex-col items-center gap-2 py-2">
+                    <Skeleton className="h-[54px] w-[96px] rounded-md" />
+                    <Skeleton className="h-4 w-12 rounded" />
+                  </div>
+                ))}
+              </div>
+              <div className="space-y-2 md:hidden">
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <div key={i} className="flex items-center gap-3 py-1.5">
+                    <Skeleton className="h-5 w-10 rounded" />
+                    <Skeleton className="h-8 w-14 rounded" />
+                    <Skeleton className="h-4 flex-1 rounded" />
+                  </div>
+                ))}
+              </div>
             </div>
           ) : (
             <TunerDial

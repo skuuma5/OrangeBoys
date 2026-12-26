@@ -1,5 +1,6 @@
 import { fetchTMDB, getTMDBImageUrl, mapTMDBContent } from "@/lib/tmdb"
 import { AnimeByGenre, type AnimeGenreCardData } from "@/components/anime-by-genre"
+import { Skeleton } from "@/components/ui/skeleton"
 import type { Content } from "@/types"
 
 const genres = [
@@ -89,12 +90,22 @@ async function findAnime(title: string): Promise<Content | null> {
 export function AnimeByGenreSkeleton() {
   return (
     <section className="py-5 md:py-7" aria-label="Loading anime by genre" aria-busy="true">
-      <div className="mb-3 px-5 sm:px-8 md:px-12 lg:px-16">
-        <div className="h-7 w-48 animate-pulse rounded bg-white/10" />
+      <div className="mb-3 flex items-center gap-2 px-5 sm:px-8 md:px-12 lg:px-16">
+        <span className="h-6 w-1.5 rounded-full bg-primary/60" />
+        <Skeleton className="h-7 w-44 rounded-lg" />
       </div>
       <div className="hide-scrollbar flex gap-4 overflow-hidden px-5 py-6 sm:px-8 md:px-12 lg:px-16">
         {genres.map((genre) => (
-          <div key={genre.id} className="h-[240px] w-[250px] shrink-0 animate-pulse rounded-[18px] bg-white/[0.06] sm:h-[270px] sm:w-[288px] md:h-[286px] md:w-[320px]" />
+          <div
+            key={genre.id}
+            className="flex h-[240px] w-[250px] shrink-0 flex-col justify-between rounded-[18px] border border-white/10 bg-zinc-950 p-4 sm:h-[270px] sm:w-[288px] md:h-[286px] md:w-[320px]"
+          >
+            <Skeleton className="h-36 w-full rounded-xl sm:h-44" />
+            <div className="space-y-2">
+              <Skeleton className="h-5 w-28 rounded" />
+              <Skeleton className="h-3 w-20 rounded" />
+            </div>
+          </div>
         ))}
       </div>
     </section>

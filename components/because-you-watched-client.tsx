@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import { ContentSection } from "@/components/content-section"
+import { CarouselSectionSkeleton } from "@/components/ui/skeleton"
 import {
   CustomSelect,
   type CustomSelectOption,
@@ -120,9 +121,7 @@ export function BecauseYouWatchedClient({
       </div>
 
       {loading ? (
-        <p aria-live="polite" className="px-5 py-10 text-sm text-white/60 sm:px-8 md:px-12 lg:px-16">
-          Finding recommendations for {selectedTitle.title}…
-        </p>
+        <CarouselSectionSkeleton hideTitle count={8} />
       ) : error ? (
         <p role="alert" className="px-5 py-10 text-sm text-red-400 sm:px-8 md:px-12 lg:px-16">
           {error}

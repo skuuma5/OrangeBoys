@@ -18,6 +18,7 @@ import {
   Wifi,
   XCircle,
 } from "lucide-react";
+import { AdminLiveTvSkeleton } from "@/components/ui/skeleton";
 
 interface CategoryItem {
   id?: string;
@@ -452,12 +453,7 @@ export function AdminXtreamForm() {
   };
 
   if (loading) {
-    return (
-      <div className="flex items-center gap-2 rounded-2xl border border-white/10 bg-[#14110F] p-8 text-sm text-[#A79E96]">
-        <Loader2 className="h-4 w-4 animate-spin text-[#ED773C]" />
-        Loading provider configuration…
-      </div>
-    );
+    return <AdminLiveTvSkeleton />;
   }
 
   const progressPct =

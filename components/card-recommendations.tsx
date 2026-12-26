@@ -3,6 +3,7 @@
 import React, { useState, useRef, useEffect } from "react"
 import Link from "next/link"
 import { Star, ChevronRight } from "lucide-react"
+import { Skeleton } from "@/components/ui/skeleton"
 
 interface RecommendationItem {
   id: number
@@ -69,8 +70,17 @@ export function CardRecommendations({ contentId, contentType, contentTitle }: Ca
       </p>
 
       {loading && (
-        <div className="flex items-center justify-center py-6">
-          <div className="h-5 w-5 animate-spin rounded-full border-2 border-white/20 border-t-primary" />
+        <div aria-busy="true" className="space-y-1.5">
+          {Array.from({ length: 3 }).map((_, idx) => (
+            <div key={idx} className="flex items-center gap-2.5 rounded-xl p-1.5">
+              <Skeleton className="h-14 w-10 shrink-0 rounded-lg" />
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <Skeleton className="h-3 w-full rounded" />
+                <Skeleton className="h-3 w-2/3 rounded" />
+                <Skeleton className="h-2.5 w-8 rounded" />
+              </div>
+            </div>
+          ))}
         </div>
       )}
 

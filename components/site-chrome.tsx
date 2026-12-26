@@ -10,10 +10,11 @@ import { BackToTop } from "@/components/back-to-top"
 export function SiteChrome({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const isAdmin = pathname === "/admin" || pathname.startsWith("/admin/")
+  const isOffline = pathname === "/offline"
   const isYouTubeShorts = pathname === "/provider/192"
   const isAuth = pathname === "/login" || pathname === "/signup" || pathname === "/forgot-password" || pathname === "/reset-password"
 
-  if (isAdmin) {
+  if (isAdmin || isOffline) {
     return <main className="min-h-screen">{children}</main>
   }
 

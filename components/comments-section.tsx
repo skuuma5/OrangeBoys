@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { Heart, MessageSquare, Pencil, Reply, Trash2, User } from "lucide-react";
+import { CommentListSkeleton } from "@/components/ui/skeleton";
 
 interface CommentItem {
   id: string;
@@ -241,6 +242,7 @@ export function CommentsSection({ tmdbId, contentType }: CommentsSectionProps) {
   const { data: session, status } = useSession();
   const [comments, setComments] = React.useState<CommentItem[]>([]);
   const [loading, setLoading] = React.useState(true);
+  const [loadError, setLoadError] = React.useState<string | null>(null);
   const [text, setText] = React.useState("");
   const [submitting, setSubmitting] = React.useState(false);
   const [error, setError] = React.useState("");
@@ -251,10 +253,14 @@ export function CommentsSection({ tmdbId, contentType }: CommentsSectionProps) {
 
   React.useEffect(() => {
     setLoading(true);
+    setLoadError(null);
     fetch(`/api/comments?tmdbId=${encodeURIComponent(tmdbId)}&contentType=${encodeURIComponent(contentType)}`)
-      .then((res) => (res.ok ? res.json() : { comments: [] }))
+      .then((res) => {
+        if (!res.ok) throw new Error("Failed to load comments");
+        return res.json();
+      })
       .then((data) => { if (Array.isArray(data.comments)) setComments(data.comments); })
-      .catch(() => {})
+      .catch(() => setLoadError("Could not load comments."))
       .finally(() => setLoading(false));
   }, [tmdbId, contentType]);
 
@@ -381,7 +387,9 @@ export function CommentsSection({ tmdbId, contentType }: CommentsSectionProps) {
 
       {/* Comments list */}
       {loading ? (
-        <p className="text-sm text-white/50">Loading comments…</p>
+        <CommentListSkeleton count={3} />
+      ) : loadError ? (
+        <p role="alert" className="text-sm text-red-400">{loadError}</p>
       ) : comments.length === 0 ? (
         <p className="text-sm text-white/50">No comments yet. Be the first to comment!</p>
       ) : (

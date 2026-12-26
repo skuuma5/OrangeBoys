@@ -13,6 +13,7 @@ import { signOut, useSession } from "next-auth/react"
 import { useEffect, useState } from "react"
 import Link from "next/link"
 import type { ProfileAvatarOption } from "@/app/api/profile/avatars/route"
+import { ProfilePageSkeleton, Skeleton } from "@/components/ui/skeleton"
 
 type ProfileTab = "account" | "avatar" | "security"
 
@@ -141,11 +142,7 @@ export default function ProfilePage() {
   }
 
   if (status === "loading") {
-    return (
-      <div className="container mx-auto max-w-5xl px-4 pb-20 pt-32 md:px-8">
-        <p className="text-gray-400">Loading profile…</p>
-      </div>
-    )
+    return <ProfilePageSkeleton />
   }
 
   if (status === "unauthenticated") {
@@ -372,7 +369,18 @@ export default function ProfilePage() {
               )}
 
               {loadingAvatars ? (
-                <p className="py-10 text-sm text-gray-400">Loading avatars…</p>
+                <div
+                  aria-busy="true"
+                  aria-label="Loading avatars"
+                  className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-6"
+                >
+                  {Array.from({ length: 12 }).map((_, idx) => (
+                    <Skeleton
+                      key={idx}
+                      className="aspect-square w-full rounded-2xl"
+                    />
+                  ))}
+                </div>
               ) : (
                 <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-6">
                   {avatars.map((avatar) => {
