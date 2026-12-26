@@ -6,6 +6,7 @@ import { syncXtreamLiveContent } from "@/lib/xtream/sync";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 const syncBodySchema = z.object({
   selectedCategoryExternalIds: z.array(z.string().min(1)).optional(),

@@ -1,3 +1,5 @@
+import crypto from "node:crypto";
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { decryptSecret } from "./crypto";
 import {
@@ -172,7 +174,6 @@ export async function syncXtreamLiveContent(
 
   const syncedAt = new Date();
   const categoryMap = new Map<string, string>();
-  const externalCatIds = new Set<string>();
 
   emit?.({
     phase: "categories",
@@ -182,85 +183,65 @@ export async function syncXtreamLiveContent(
     message: "Saving categories…",
   });
 
-  for (let i = 0; i < categories.length; i++) {
-    const cat = categories[i];
-    externalCatIds.add(cat.externalId);
-    const isSelected = selectedSet ? selectedSet.has(cat.externalId) : true;
-    const saved = await prisma.liveCategory.upsert({
-      where: {
-        providerId_externalId: {
-          providerId: provider.id,
-          externalId: cat.externalId,
-        },
-      },
-      create: {
-        providerId: provider.id,
-        externalId: cat.externalId,
-        name: cat.name,
-        sortOrder: i,
-        isSelected,
-      },
-      update: {
-        name: cat.name,
-        sortOrder: i,
-        isSelected,
-      },
-      select: { id: true, externalId: true },
+  const CAT_BATCH_SIZE = 500;
+  for (let i = 0; i < categories.length; i += CAT_BATCH_SIZE) {
+    const batch = categories.slice(i, i + CAT_BATCH_SIZE);
+    const values = batch.map((cat, offset) => {
+      const sortOrder = i + offset;
+      const isSelected = selectedSet ? selectedSet.has(cat.externalId) : true;
+      return Prisma.sql`(${crypto.randomUUID()}, ${provider.id}, ${cat.externalId}, ${cat.name}, ${sortOrder}, ${isSelected}, ${syncedAt}, ${syncedAt})`;
     });
-    if (isSelected) {
-      categoryMap.set(saved.externalId, saved.id);
-    }
+
+    await prisma.$executeRaw`
+      INSERT INTO "LiveCategory" ("id", "providerId", "externalId", "name", "sortOrder", "isSelected", "createdAt", "updatedAt")
+      VALUES ${Prisma.join(values)}
+      ON CONFLICT ("providerId", "externalId") DO UPDATE SET
+        "name" = EXCLUDED."name",
+        "sortOrder" = EXCLUDED."sortOrder",
+        "isSelected" = EXCLUDED."isSelected",
+        "updatedAt" = EXCLUDED."updatedAt"
+    `;
   }
 
-  const activeStreamIds = new Set<string>();
-  const BATCH_SIZE = 50;
+  const savedCategories = await prisma.liveCategory.findMany({
+    where: { providerId: provider.id, isSelected: true },
+    select: { id: true, externalId: true },
+  });
+  for (const saved of savedCategories) {
+    categoryMap.set(saved.externalId, saved.id);
+  }
+
+  const BATCH_SIZE = 500;
   let importedCount = 0;
   let partialFailures = 0;
 
   for (let i = 0; i < streams.length; i += BATCH_SIZE) {
     const batch = streams.slice(i, i + BATCH_SIZE);
     try {
-      await prisma.$transaction(
-        batch.map((ch) => {
-          activeStreamIds.add(ch.externalStreamId);
-          const dbCategoryId = ch.categoryExternalId
-            ? categoryMap.get(ch.categoryExternalId) ?? null
-            : null;
+      const values = batch.map((ch) => {
+        const dbCategoryId = ch.categoryExternalId
+          ? categoryMap.get(ch.categoryExternalId) ?? null
+          : null;
+        return Prisma.sql`(${crypto.randomUUID()}, ${provider.id}, ${dbCategoryId}, ${ch.externalStreamId}, ${ch.channelNumber}, ${ch.name}, ${ch.logoUrl}, ${ch.epgChannelId}, true, ${syncedAt}, ${syncedAt})`;
+      });
 
-          return prisma.liveChannel.upsert({
-            where: {
-              providerId_externalStreamId: {
-                providerId: provider.id,
-                externalStreamId: ch.externalStreamId,
-              },
-            },
-            create: {
-              providerId: provider.id,
-              categoryId: dbCategoryId,
-              externalStreamId: ch.externalStreamId,
-              channelNumber: ch.channelNumber,
-              name: ch.name,
-              logoUrl: ch.logoUrl,
-              epgChannelId: ch.epgChannelId,
-              isAvailable: true,
-            },
-            update: {
-              categoryId: dbCategoryId,
-              channelNumber: ch.channelNumber,
-              name: ch.name,
-              logoUrl: ch.logoUrl,
-              epgChannelId: ch.epgChannelId,
-              isAvailable: true,
-            },
-          });
-        })
-      );
+      await prisma.$executeRaw`
+        INSERT INTO "LiveChannel" ("id", "providerId", "categoryId", "externalStreamId", "channelNumber", "name", "logoUrl", "epgChannelId", "isAvailable", "createdAt", "updatedAt")
+        VALUES ${Prisma.join(values)}
+        ON CONFLICT ("providerId", "externalStreamId") DO UPDATE SET
+          "categoryId" = EXCLUDED."categoryId",
+          "channelNumber" = EXCLUDED."channelNumber",
+          "name" = EXCLUDED."name",
+          "logoUrl" = EXCLUDED."logoUrl",
+          "epgChannelId" = EXCLUDED."epgChannelId",
+          "isAvailable" = true,
+          "updatedAt" = EXCLUDED."updatedAt"
+      `;
       importedCount += batch.length;
     } catch {
       // Fallback per-item so one bad record causes a partial import rather than aborting all
       for (const ch of batch) {
         try {
-          activeStreamIds.add(ch.externalStreamId);
           const dbCategoryId = ch.categoryExternalId
             ? categoryMap.get(ch.categoryExternalId) ?? null
             : null;
@@ -280,6 +261,7 @@ export async function syncXtreamLiveContent(
               logoUrl: ch.logoUrl,
               epgChannelId: ch.epgChannelId,
               isAvailable: true,
+              updatedAt: syncedAt,
             },
             update: {
               categoryId: dbCategoryId,
@@ -288,6 +270,7 @@ export async function syncXtreamLiveContent(
               logoUrl: ch.logoUrl,
               epgChannelId: ch.epgChannelId,
               isAvailable: true,
+              updatedAt: syncedAt,
             },
           });
           importedCount += 1;
@@ -317,15 +300,15 @@ export async function syncXtreamLiveContent(
   const removedChannels = await prisma.liveChannel.deleteMany({
     where: {
       providerId: provider.id,
-      externalStreamId: { notIn: Array.from(activeStreamIds) },
+      updatedAt: { lt: syncedAt },
     },
   });
 
-  if (externalCatIds.size > 0) {
+  if (categories.length > 0) {
     await prisma.liveCategory.deleteMany({
       where: {
         providerId: provider.id,
-        externalId: { notIn: Array.from(externalCatIds) },
+        updatedAt: { lt: syncedAt },
       },
     });
   }
