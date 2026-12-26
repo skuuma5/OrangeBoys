@@ -4,6 +4,7 @@ import "./globals.css"
 import { AuthSessionProvider } from "@/components/session-provider"
 import { SiteChrome } from "@/components/site-chrome"
 import { PwaInstallPrompt } from "@/components/pwa-install-prompt"
+import { PwaSplash } from "@/components/pwa-splash"
 
 const inter = Inter({ subsets: ["latin"] })
 const bigShoulders = Big_Shoulders_Display({
@@ -58,6 +59,7 @@ export default function RootLayout({
     <html lang="en" className={`dark ${bigShoulders.variable} ${instrumentSerif.variable}`}>
       <body id="top" className={`${inter.className} bg-black text-white`}>
         <AuthSessionProvider>
+          <PwaSplash />
           <SiteChrome>{children}</SiteChrome>
           <PwaInstallPrompt />
         </AuthSessionProvider>
