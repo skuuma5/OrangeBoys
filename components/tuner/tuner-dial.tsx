@@ -34,8 +34,6 @@ export function TunerDial({
   const [mobileScrollTop, setMobileScrollTop] = React.useState(0);
   const wheelAtRef = React.useRef(0);
   const dragRef = React.useRef<{ x: number } | null>(null);
-  const mobileScrollTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
-  const suppressMobileScrollRef = React.useRef(false);
 
   const selectedIndex = React.useMemo(() => {
     if (!selectedChannel) return -1;
@@ -70,11 +68,7 @@ export function TunerDial({
     if (listEl && listEl.clientHeight > 0) {
       const targetTop = selectedIndex * ROW_HEIGHT;
       if (Math.abs(listEl.scrollTop - targetTop) > 4) {
-        suppressMobileScrollRef.current = true;
         listEl.scrollTo({ top: targetTop, behavior: "smooth" });
-        setTimeout(() => {
-          suppressMobileScrollRef.current = false;
-        }, 300);
       }
     }
   }, [selectedIndex]);
@@ -243,28 +237,11 @@ export function TunerDial({
         />
       </div>
 
-      {/* Mobile Vertical Snapping Channel List (Middle row = selection) */}
+      {/* Mobile Vertical Channel List (scroll freely; tap a channel to select it) */}
       <div
         ref={mobileListRef}
-        onScroll={(e) => {
-          const top = e.currentTarget.scrollTop;
-          setMobileScrollTop(top);
-          if (suppressMobileScrollRef.current) return;
-          if (mobileScrollTimerRef.current) {
-            clearTimeout(mobileScrollTimerRef.current);
-          }
-          mobileScrollTimerRef.current = setTimeout(() => {
-            const idx = Math.max(
-              0,
-              Math.min(channels.length - 1, Math.round(top / ROW_HEIGHT))
-            );
-            const target = channels[idx];
-            if (target && target.id !== selectedChannel?.id) {
-              onSelect(target);
-            }
-          }, 110);
-        }}
-        className="hide-scrollbar mt-2 block h-[204px] overflow-y-auto py-[68px] [scroll-snap-type:y_mandatory] md:hidden"
+        onScroll={(e) => setMobileScrollTop(e.currentTarget.scrollTop)}
+        className="hide-scrollbar mt-2 block h-[260px] overflow-y-auto md:hidden"
         role="listbox"
         aria-label="Channel list"
       >
@@ -291,7 +268,7 @@ export function TunerDial({
                   top: `${realIdx * ROW_HEIGHT}px`,
                   height: `${ROW_HEIGHT}px`,
                 }}
-                className={`flex w-full items-center gap-3 border-l-4 px-3.5 text-left transition-colors [scroll-snap-align:center] ${
+                className={`flex w-full items-center gap-3 border-l-4 px-3.5 text-left transition-colors ${
                   isSelected
                     ? "border-l-[#ED773C] bg-[#231A13]"
                     : "border-l-transparent bg-transparent"

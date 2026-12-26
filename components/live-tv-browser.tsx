@@ -1,7 +1,9 @@
 "use client";
 
 import * as React from "react";
-import { Radio } from "lucide-react";
+import { ArrowLeft, Play, Radio, Search, X } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import { useRouter } from "next/navigation";
 import {
   OrangePlayer,
   type LiveTunerControls,
@@ -27,6 +29,7 @@ import {
 const LAST_CHANNEL_KEY = "orangeboys_last_live_channel_id";
 
 export function LiveTvBrowser() {
+  const router = useRouter();
   const [loading, setLoading] = React.useState(true);
   const [connectionError, setConnectionError] = React.useState(false);
   const [hasProvider, setHasProvider] = React.useState(true);
@@ -48,6 +51,8 @@ export function LiveTvBrowser() {
 
   const [searchInput, setSearchInput] = React.useState("");
   const [searchOpen, setSearchOpen] = React.useState(false);
+  const [mobileSearchExpanded, setMobileSearchExpanded] = React.useState(false);
+  const mobileSearchInputRef = React.useRef<HTMLInputElement>(null);
   const [searchResults, setSearchResults] = React.useState<TunerChannel[]>([]);
   const [searchTotal, setSearchTotal] = React.useState(0);
   const [searchLoading, setSearchLoading] = React.useState(false);
@@ -451,10 +456,22 @@ export function LiveTvBrowser() {
       : categories.find((c) => c.id === selectedCategoryId)?.name ?? "All channels";
 
   return (
-    <div className="min-h-screen bg-[#0B0A09] pb-40 pt-20 text-[#F4EFEA] md:pb-8 md:pt-24">
+    <div className="min-h-screen bg-[#0B0A09] pb-24 pt-2 text-[#F4EFEA] md:pb-8 md:pt-24">
       <div className="mx-auto max-w-[1600px]">
         {/* Header */}
-        <header className="flex items-center gap-3 px-3 py-2.5 md:gap-4 md:px-7 md:py-3">
+        <header className="flex items-center gap-2.5 px-3 py-2.5 md:gap-4 md:px-7 md:py-3">
+          <button
+            type="button"
+            onClick={() => {
+              if (window.history.length > 1) router.back();
+              else router.push("/");
+            }}
+            aria-label="Go back"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white/90 transition hover:bg-white/10 md:hidden"
+          >
+            <ArrowLeft className="h-5 w-5" />
+          </button>
+
           <div
             className="whitespace-nowrap text-base font-bold md:text-xl"
             style={{ fontFamily: "var(--font-ticket-display)" }}
@@ -474,8 +491,34 @@ export function LiveTvBrowser() {
             {formatClockNow(new Date(nowMs))}
           </span>
 
-          {/* Search */}
-          <div className="relative ml-auto min-w-0 flex-1 md:w-80 md:flex-none">
+          {/* Mobile Search Toggle Button */}
+          <button
+            type="button"
+            aria-label={mobileSearchExpanded ? "Close search" : "Search channels"}
+            aria-expanded={mobileSearchExpanded}
+            onClick={() => {
+              setMobileSearchExpanded((prev) => {
+                const next = !prev;
+                if (next) {
+                  window.setTimeout(() => mobileSearchInputRef.current?.focus(), 80);
+                } else {
+                  setSearchInput("");
+                  setSearchOpen(false);
+                }
+                return next;
+              });
+            }}
+            className="ml-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white/85 transition hover:bg-white/10 md:hidden"
+          >
+            {mobileSearchExpanded ? (
+              <X className="h-5 w-5" />
+            ) : (
+              <Search className="h-5 w-5" />
+            )}
+          </button>
+
+          {/* Desktop Search */}
+          <div className="relative ml-auto hidden min-w-0 md:block md:w-80">
             <input
               type="search"
               value={searchInput}
@@ -558,6 +601,108 @@ export function LiveTvBrowser() {
             )}
           </div>
         </header>
+
+        {/* Mobile Animated Search Bar */}
+        <AnimatePresence initial={false}>
+          {mobileSearchExpanded && (
+            <motion.div
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: "auto", opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: 0.2, ease: "easeOut" }}
+              className="overflow-visible px-3 pb-2.5 md:hidden"
+            >
+              <div className="relative">
+                <input
+                  ref={mobileSearchInputRef}
+                  type="search"
+                  value={searchInput}
+                  onFocus={() => setSearchOpen(true)}
+                  onBlur={() => setTimeout(() => setSearchOpen(false), 160)}
+                  onChange={(e) => {
+                    setSearchInput(e.target.value);
+                    setSearchOpen(true);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && searchResults[0]) {
+                      e.preventDefault();
+                      handlePickSearchResult(searchResults[0]);
+                      setMobileSearchExpanded(false);
+                    } else if (e.key === "Escape") {
+                      setSearchInput("");
+                      setSearchOpen(false);
+                      setMobileSearchExpanded(false);
+                    }
+                  }}
+                  placeholder="Channel, number or programme"
+                  aria-label="Search channels"
+                  autoComplete="off"
+                  className="min-h-[40px] w-full rounded-md border border-[#2E2621] bg-[#14110F] px-3 py-2 text-sm text-[#F4EFEA] placeholder:text-[#A79E96] focus:border-[#ED773C] focus:outline-none"
+                />
+                {searchOpen && searchInput.trim() && (
+                  <div className="absolute left-0 right-0 top-11 z-40 max-h-72 overflow-y-auto rounded-lg border border-[#2E2621] bg-[#1D1815] shadow-2xl">
+                    {searchResults.length > 0 ? (
+                      <>
+                        {searchResults.map((ch) => {
+                          const progTitle = epgByChannel[ch.id]?.current?.title;
+                          const subtitle = ch.categoryName
+                            ? progTitle
+                              ? `${ch.categoryName} · ${progTitle}`
+                              : ch.categoryName
+                            : progTitle || "Live";
+                          return (
+                            <button
+                              key={ch.id}
+                              type="button"
+                              onMouseDown={(e) => e.preventDefault()}
+                              onClick={() => {
+                                handlePickSearchResult(ch);
+                                setMobileSearchExpanded(false);
+                              }}
+                              className="flex min-h-[44px] w-full items-center gap-2.5 px-3 py-2 text-left transition hover:bg-[#2A221D]"
+                            >
+                              <ChannelLogo
+                                src={ch.logoUrl}
+                                name={ch.name}
+                                channelNumber={ch.channelNumber}
+                                size="sm"
+                              />
+                              <span className="min-w-0 flex-1">
+                                <span className="block truncate text-sm font-medium text-[#F4EFEA]">
+                                  {ch.channelNumber} {ch.name}
+                                </span>
+                                <span className="block truncate text-xs text-[#A79E96]">
+                                  {subtitle}
+                                </span>
+                              </span>
+                            </button>
+                          );
+                        })}
+                        {searchTotal > searchResults.length && (
+                          <div className="border-t border-[#2E2621] bg-[#14110F] px-3 py-2 text-xs text-[#A79E96]">
+                            {searchTotal - searchResults.length} more matching{" "}
+                            {searchTotal - searchResults.length === 1
+                              ? "channel"
+                              : "channels"}{" "}
+                            — type more to narrow results
+                          </div>
+                        )}
+                      </>
+                    ) : searchLoading ? (
+                      <p className="p-3.5 text-sm text-[#A79E96]">
+                        Searching channels...
+                      </p>
+                    ) : (
+                      <p className="p-3.5 text-sm text-[#A79E96]">
+                        No channel or programme matches.
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* Main Player + Panel Grid */}
         <div
@@ -735,6 +880,40 @@ export function LiveTvBrowser() {
                     </div>
                   )}
 
+                  {/* Mobile Inline Guide + Watch Actions (placed right under channel info) */}
+                  <div className="flex gap-2 pt-1.5 md:hidden">
+                    <button
+                      type="button"
+                      onClick={() => setGuideOpen(true)}
+                      className="min-h-[42px] rounded-md border border-[#2E2621] bg-[#14110F] px-4 py-2 text-sm font-medium text-[#F4EFEA] transition hover:border-[#E87A3B]"
+                    >
+                      Guide
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!selectedChannel}
+                      onClick={() => {
+                        if (selectedChannel && !isSelectedOnAir) {
+                          tuneChannel(selectedChannel);
+                          playerWrapperRef.current?.scrollIntoView({
+                            behavior: "smooth",
+                            block: "nearest",
+                          });
+                        }
+                      }}
+                      className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 truncate rounded-md bg-[#E87A3B] px-4 py-2 text-sm font-semibold text-[#160B04] disabled:opacity-50"
+                    >
+                      {!isSelectedOnAir && <Play className="h-3.5 w-3.5 shrink-0 fill-current" />}
+                      <span className="truncate">
+                        {isSelectedOnAir && onAirChannel
+                          ? `On air: ${onAirChannel.name}`
+                          : selectedChannel
+                            ? `Watch ${selectedChannel.name}`
+                            : "Watch"}
+                      </span>
+                    </button>
+                  </div>
+
                   {/* Desktop Primary Action */}
                   <div className="hidden pt-1 md:flex">
                     <button
@@ -789,37 +968,6 @@ export function LiveTvBrowser() {
             />
           )}
         </div>
-      </div>
-
-      {/* Mobile Fixed Bottom Action Bar */}
-      <div className="fixed inset-x-0 bottom-[92px] z-30 flex gap-2 border-t border-[#2E2621] bg-[#0B0A09]/95 px-3.5 py-2.5 backdrop-blur-md md:hidden">
-        <button
-          type="button"
-          onClick={() => setGuideOpen(true)}
-          className="min-h-[44px] rounded-md border border-[#2E2621] px-4 py-2 text-sm font-medium text-[#F4EFEA]"
-        >
-          Guide
-        </button>
-        <button
-          type="button"
-          disabled={!selectedChannel}
-          onClick={() => {
-            if (selectedChannel && !isSelectedOnAir) {
-              tuneChannel(selectedChannel);
-              playerWrapperRef.current?.scrollIntoView({
-                behavior: "smooth",
-                block: "nearest",
-              });
-            }
-          }}
-          className="min-h-[44px] flex-1 truncate rounded-md bg-[#E87A3B] px-4 py-2 text-sm font-semibold text-[#160B04] disabled:opacity-50"
-        >
-          {isSelectedOnAir && onAirChannel
-            ? `On air: ${onAirChannel.name}`
-            : selectedChannel
-              ? `Watch ${selectedChannel.name}`
-              : "Watch"}
-        </button>
       </div>
 
       {/* Guide (EPG) Overlay */}

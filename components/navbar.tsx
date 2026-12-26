@@ -51,10 +51,17 @@ export function Navbar() {
     router.push(getSafeBackFallback(pathname))
   }
 
+  const isLiveTvMobileHidden = pathname.startsWith("/live-tv")
+
   return (
     <>
       {/* ── Desktop / top nav ─────────────────────────────────────────────── */}
-      <nav className="fixed top-0 z-50 w-full bg-transparent py-5 transition-all duration-500">
+      <nav
+        className={cn(
+          "fixed top-0 z-50 w-full bg-transparent py-5 transition-all duration-500",
+          isLiveTvMobileHidden && "hidden md:block"
+        )}
+      >
         <div className="mx-auto flex h-12 w-full items-center justify-between gap-3 px-4 sm:px-6 lg:px-10">
 
           {/* Left: back + logo */}
